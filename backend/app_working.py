@@ -22,7 +22,7 @@ def init_global_analyzer():
 
 @app.route('/')
 def index():
-    """Główny kokpit WebMed z analizą pojedynczego pliku"""
+    """Główny kokpit MyMed z analizą pojedynczego pliku"""
     from datetime import datetime
     
     kokpit_html = """
@@ -31,7 +31,7 @@ def index():
 <head>
     <meta charset=\"UTF-8\">
     <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">
-    <title>WebMed - System Analizy Trendów Medycznych</title>
+    <title>MyMed - System Analizy Trendów Medycznych</title>
     <style>
         * {
             margin: 0;
@@ -264,7 +264,7 @@ def index():
     </style>
 </head>
 <body>
-    <div class=\"container\">\n        <div class=\"header\">\n            <h1>🏥 WebMed</h1>\n            <p>Zaawansowany System Analizy Trendów Medycznych</p>\n        </div>\n        \n        <div class=\"cards-grid\">\n            <div class=\"card\" onclick=\"window.location.href='/trends'\">\n                <div class=\"card-icon\">📈</div>\n                <h3>Analiza Trendów</h3>\n                <p>Analizuj trendy zdrowotne, wykrywaj anomalie i generuj raporty z wizualizacjami.</p>\n                <button class=\"card-action\">Analizuj Trendy</button>\n            </div>\n            \n            <div class=\"card\">\n                <div class=\"card-icon\">📄</div>\n                <div class=\"upload-section\">\n                    <h3>📄 Analiza Pojedynczego Pliku</h3>\n                    <p>Prześlij plik HTML z wynikami badań i otrzymaj natychmiastową analizę z wykresami i interpretacją.</p>\n                    <form id=\"upload-form\" enctype=\"multipart/form-data\">\n                        <input type=\"file\" name=\"file\" accept=\".html\" required>\n                        <button type=\"submit\">Przeanalizuj</button>\n                    </form>\n                    <div class=\"loading\" id=\"loading\">\n                        <div class=\"spinner\"></div>\n                        <p>Analizuję plik...</p>\n                    </div>\n                    <div id=\"result\"></div>\n                </div>\n            </div>\n            \n            <div class=\"card\" onclick=\"alert('Funkcja w przygotowaniu - użyj Analizy Trendów')\">\n                <div class=\"card-icon\">📋</div>\n                <h3>Raporty Medyczne</h3>\n                <p>Generuj szczegółowe raporty medyczne z analizą wszystkich parametrów i rekomendacjami.</p>\n                <button class=\"card-action\">Generuj Raport</button>\n            </div>\n        </div>\n        \n        <div class=\"stats\">\n            <div class=\"stat-card\">\n                <div class=\"stat-number\" id=\"filesCount\">-</div>\n                <div class=\"stat-label\">Pliki HTML</div>\n            </div>\n            <div class=\"stat-card\">\n                <div class=\"stat-number\" id=\"parametersCount\">-</div>\n                <div class=\"stat-label\">Parametry</div>\n            </div>\n            <div class=\"stat-card\">\n                <div class=\"stat-number\" id=\"trendsCount\">-</div>\n                <div class=\"stat-label\">Aktywne Trendy</div>\n            </div>\n            <div class=\"stat-card\">\n                <div class=\"stat-number\" id=\"alertsCount\">-</div>\n                <div class=\"stat-label\">Alerty</div>\n            </div>\n        </div>\n        \n        <div class=\"status-bar\">\n            <div class=\"status-item\">\n                <div class=\"status-indicator\"></div>\n                <span>Serwer aktywny</span>\n            </div>\n            <div class=\"status-item\">\n                <span>🕒 Ostatnia aktualizacja: """ + datetime.now().strftime('%d.%m.%Y %H:%M') + """</span>\n            </div>\n        </div>\n    </div>\n    \n    <script>\n        // Ładowanie statystyk\n        async function loadStats() {\n            try {\n                const response = await fetch('/api/trends/parametry');\n                const data = await response.json();\n                \n                document.getElementById('parametersCount').textContent = data.parametry ? data.parametry.length : '0';\n                document.getElementById('trendsCount').textContent = data.parametry ? data.parametry.filter(p => p.liczba_pomiarow > 5).length : '0';\n                document.getElementById('filesCount').textContent = '11';\n                document.getElementById('alertsCount').textContent = data.parametry ? data.parametry.filter(p => p.liczba_pomiarow < 3).length : '0';\n            } catch (error) {\n                console.error('Błąd ładowania statystyk:', error);\n            }\n        }\n        \n        // Upload form handler\n        document.getElementById('upload-form').addEventListener('submit', async function(e) {\n            e.preventDefault();\n            \n            const formData = new FormData(this);\n            const loading = document.getElementById('loading');\n            const result = document.getElementById('result');\n            \n            loading.style.display = 'block';\n            result.style.display = 'none';\n            \n            try {\n                const response = await fetch('/analyze', {\n                    method: 'POST',\n                    body: formData\n                });\n                \n                const data = await response.json();\n                \n                loading.style.display = 'none';\n                result.style.display = 'block';\n                \n                if (data.error) {\n                    result.innerHTML = `<div style=\\"color: red;\\"><strong>Błąd:</strong> ${data.error}</div>`;\n                } else {\n                    // Zapisz dane analizy w sessionStorage dla nowej karty\n                    sessionStorage.setItem('analysisData', JSON.stringify(data));\n                    \n                    // Otwórz analizę w nowej karcie\n                    window.open('/analysis', '_blank');\n                    \n                                        // Pokaż komunikat sukcesu\n                    result.innerHTML = `<div style=\\"color: green;\\"><strong>Sukces!</strong> Analiza pliku ${data.filename} została otwarta w nowej karcie.</div>`;\n                }\n            } catch (error) {\n                loading.style.display = 'none';\n                result.style.display = 'block';\n                result.innerHTML = `<div style=\\"color: red;\\"><strong>Błąd sieci:</strong> ${error.message}</div>`;\n            }\n        });\n        \n        // Load stats on page load\n        loadStats();\n    </script>\n</body>\n</html>\n"""
+    <div class=\"container\">\n        <div class=\"header\">\n            <h1>🏥 MyMed</h1>\n            <p>Zaawansowany System Analizy Trendów Medycznych</p>\n        </div>\n        \n        <div class=\"cards-grid\">\n            <div class=\"card\" onclick=\"window.location.href='/trends'\">\n                <div class=\"card-icon\">📈</div>\n                <h3>Wykresy i analizy</h3>\n                <p>Przeglądaj wykresy, analizuj trendy zdrowotne i generuj raporty z wizualizacjami.</p>\n                <button class=\"card-action\">Wykresy i analizy</button>\n            </div>\n            \n            <div class=\"card\">\n                <div class=\"card-icon\">📄</div>\n                <div class=\"upload-section\">\n                    <h3>📄 Analiza Pojedynczego Pliku</h3>\n                    <p>Prześlij plik HTML z wynikami badań i otrzymaj natychmiastową analizę z wykresami i interpretacją.</p>\n                    <form id=\"upload-form\" enctype=\"multipart/form-data\">\n                        <input type=\"file\" name=\"file\" accept=\".html\" required>\n                        <button type=\"submit\">Przeanalizuj</button>\n                    </form>\n                    <div class=\"loading\" id=\"loading\">\n                        <div class=\"spinner\"></div>\n                        <p>Analizuję plik...</p>\n                    </div>\n                    <div id=\"result\"></div>\n                </div>\n            </div>\n            \n            <div class=\"card\" onclick=\"window.location.href='/problematyczne'\">\n                <div class=\"card-icon\">⚠️</div>\n                <h3>Parametry wymagające uwagi</h3>\n                <p>Sprawdź parametry, które mogą wymagać dodatkowej uwagi lub interwencji.</p>\n                <button class=\"card-action\">Zobacz parametry</button>\n            </div>\n        </div>\n        \n        <div class=\"stats\">\n            <div class=\"stat-card\">\n                <div class=\"stat-number\" id=\"filesCount\">-</div>\n                <div class=\"stat-label\">Pliki HTML</div>\n            </div>\n            <div class=\"stat-card\">\n                <div class=\"stat-number\" id=\"parametersCount\">-</div>\n                <div class=\"stat-label\">Parametry</div>\n            </div>\n            <div class=\"stat-card\">\n                <div class=\"stat-number\" id=\"trendsCount\">-</div>\n                <div class=\"stat-label\">Aktywne Trendy</div>\n            </div>\n            <div class=\"stat-card\">\n                <div class=\"stat-number\" id=\"alertsCount\">-</div>\n                <div class=\"stat-label\">Alerty</div>\n            </div>\n        </div>\n        \n        <div class=\"status-bar\">\n            <div class=\"status-item\">\n                <div class=\"status-indicator\"></div>\n                <span>Serwer aktywny</span>\n            </div>\n            <div class=\"status-item\">\n                <span>🕒 Ostatnia aktualizacja: """ + datetime.now().strftime('%d.%m.%Y %H:%M') + """</span>\n            </div>\n        </div>\n    </div>\n    \n    <script>\n        // Ładowanie statystyk\n        async function loadStats() {\n            try {\n                const response = await fetch('/api/trends/parametry');\n                const data = await response.json();\n                \n                document.getElementById('parametersCount').textContent = data.parametry ? data.parametry.length : '0';\n                document.getElementById('trendsCount').textContent = data.parametry ? data.parametry.filter(p => p.liczba_pomiarow > 5).length : '0';\n                document.getElementById('filesCount').textContent = '11';\n                document.getElementById('alertsCount').textContent = data.parametry ? data.parametry.filter(p => p.liczba_pomiarow < 3).length : '0';\n            } catch (error) {\n                console.error('Błąd ładowania statystyk:', error);\n            }\n        }\n        \n        // Upload form handler\n        document.getElementById('upload-form').addEventListener('submit', async function(e) {\n            e.preventDefault();\n            \n            const formData = new FormData(this);\n            const loading = document.getElementById('loading');\n            const result = document.getElementById('result');\n            \n            loading.style.display = 'block';\n            result.style.display = 'none';\n            \n            try {\n                const response = await fetch('/analyze', {\n                    method: 'POST',\n                    body: formData\n                });\n                \n                const data = await response.json();\n                \n                loading.style.display = 'none';\n                result.style.display = 'block';\n                \n                if (data.error) {\n                    result.innerHTML = `<div style=\\"color: red;\\"><strong>Błąd:</strong> ${data.error}</div>`;\n                } else {\n                    // Zapisz dane analizy w sessionStorage dla nowej karty\n                    sessionStorage.setItem('analysisData', JSON.stringify(data));\n                    \n                    // Otwórz analizę w nowej karcie\n                    window.open('/analysis', '_blank');\n                    \n                                        // Pokaż komunikat sukcesu\n                    result.innerHTML = `<div style=\\"color: green;\\"><strong>Sukces!</strong> Analiza pliku ${data.filename} została otwarta w nowej karcie.</div>`;\n                }\n            } catch (error) {\n                loading.style.display = 'none';\n                result.style.display = 'block';\n                result.innerHTML = `<div style=\\"color: red;\\"><strong>Błąd sieci:</strong> ${error.message}</div>`;\n            }\n        });\n        \n        // Load stats on page load\n        loadStats();\n    </script>\n</body>\n</html>\n"""
     return kokpit_html
 
 @app.route('/trends')
@@ -281,7 +281,7 @@ def analysis():
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WebMed - Analiza Pliku</title>
+    <title>MyMed - Analiza Pliku</title>
     <style>
         * {
             margin: 0;
@@ -416,7 +416,7 @@ def analysis():
 </head>
 <body>
     <div class="header">
-        <h1>📊 WebMed - Analiza Medyczna</h1>
+        <h1>📊 MyMed - Analiza Medyczna</h1>
         <p>Szczegółowa analiza parametrów laboratoryjnych</p>
     </div>
     
@@ -441,7 +441,7 @@ def analysis():
                         <div style="font-size: 48px; margin-bottom: 20px;">❌</div>
                         <h3>Brak danych analizy</h3>
                         <p>Nie znaleziono danych analizy. Proszę wrócić do strony głównej i ponownie przesłać plik.</p>
-                        <a href="/" style="color: #007bff; text-decoration: none; font-weight: bold;">← Powrót do strony głównej</a>
+                        <a href="/" style="color: #007bff; text-decoration: none; font-weight: bold;">← Powrót do kokpitu</a>
                     </div>
                 `;
                 return;
@@ -456,7 +456,7 @@ def analysis():
                         <div style="font-size: 48px; margin-bottom: 20px;">❌</div>
                         <h3>Błąd ładowania danych</h3>
                         <p>Nie udało się załadować danych analizy: ${error.message}</p>
-                        <a href="/" style="color: #007bff; text-decoration: none; font-weight: bold;">← Powrót do strony głównej</a>
+                        <a href="/" style="color: #007bff; text-decoration: none; font-weight: bold;">← Powrót do kokpitu</a>
                     </div>
                 `;
             }
@@ -621,7 +621,7 @@ def analysis():
             }
             
             html += '<div style="text-align: center; margin-top: 30px;">';
-            html += '<a href="/" style="background: #667eea; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">← Powrót do strony głównej</a>';
+            html += '<a href="/" style="background: #667eea; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">← Powrót do kokpitu</a>';
             html += '</div>';
             
             document.getElementById('analysisContent').innerHTML = html;
@@ -670,7 +670,7 @@ def analyze():
                 for wynik in wyniki['wyniki_do_analizy']:
                     # wynik.get('ocena') to string ('za_niskie', 'norma', etc), nie słownik
                     status_oceny = wynik.get('ocena', 'nieznany')
-                    norma_info = wynik.get('norma', {})
+                    norma_info = wynik.get('norma', {});
                     
                     param_data = {
                         'nazwa': wynik['parametr'],
@@ -683,8 +683,8 @@ def analyze():
                         'norma': norma_info.get('opis', '') if isinstance(norma_info, dict) else str(norma_info),
                         'interpretacja': wynik.get('opis', ''),
                         'rekomendacja': wynik.get('rekomendacja', '')
-                    }
-                    parametry_z_oceną.append(param_data)
+                    };
+                    parametry_z_oceną.append(param_data);
             
             parametry_count = len(parametry_z_oceną)
             
@@ -789,17 +789,15 @@ def get_analiza_trendu(parametr):
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
-@app.route('/api/trends/problematyczne', methods=['GET'])
-def get_parametry_problematyczne():
-    """Zwraca listę parametrów problematycznych"""
+@app.route('/problematyczne', methods=['GET'])
+def problematyczne():
+    """Strona z parametrami wymagającymi uwagi"""
     try:
         analyzer = init_global_analyzer()
         problematyczne = analyzer.znajdz_parametry_problematyczne()
-        
-        # Konwertuj do JSON-serializowanej formy
         problematyczne_json = []
         for p in problematyczne:
-            analiza = p['analiza']
+            analiza = p['analiza'];
             problematyczne_json.append({
                 'parametr': p['parametr'],
                 'problemy': p['problemy'],
@@ -813,13 +811,95 @@ def get_parametry_problematyczne():
                     'okres_dni': analiza.okres_dni
                 }
             })
-        
-        return jsonify({
-            'status': 'ok',
-            'problematyczne': problematyczne_json
-        })
+        # HTML z estetyką aplikacji
+        html = '''<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parametry wymagające uwagi</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+            margin: 0;
+        }
+        .container {
+            max-width: 900px;
+            margin: 40px auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+            padding: 36px 32px 32px 32px;
+        }
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 32px;
+        }
+        .problem-list {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 32px 0;
+        }
+        .problem-item {
+            background: #f8f9fa;
+            border-left: 5px solid #dc3545;
+            border-radius: 8px;
+            margin-bottom: 18px;
+            padding: 18px 22px;
+            box-shadow: 0 2px 8px rgba(102,126,234,0.04);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .problem-title {
+            font-size: 1.18em;
+            font-weight: bold;
+            color: #222;
+        }
+        .problem-meta {
+            font-size: 0.98em;
+            color: #555;
+        }
+        .back-link {
+            display: inline-block;
+            margin-top: 18px;
+            background: #667eea;
+            color: white;
+            padding: 10px 22px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+        .back-link:hover {
+            background: #495057;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Parametry wymagające uwagi</h1>
+        <ul class="problem-list">
+'''
+        for p in problematyczne_json:
+            html += f'''<li class="problem-item">
+                <span class="problem-title">{p['parametr']}</span>
+                <span class="problem-meta">Problemy: {', '.join(p['problemy'])}</span>
+                <span class="problem-meta">Ostatni status: <b>{p['analiza']['ostatni_status']}</b></span>
+                <span class="problem-meta">Liczba pomiarów: {p['analiza']['liczba_punktow']}, Okres: {p['analiza']['okres_dni']} dni</span>
+            </li>'''
+        html += '''</ul>
+        <a href="/" class="back-link">← Powrót do kokpitu</a>
+    </div>
+</body>
+</html>'''
+        return html
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return f'<p>Błąd: {str(e)}</p>'
 
 if __name__ == '__main__':
-    app.run(debug=True, port=5001, host='0.0.0.0')
+    app.run(debug=False, port=5001, host='0.0.0.0')

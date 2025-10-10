@@ -155,7 +155,7 @@ NORMY_REFERENCYJNE = {
     'DDIMER': {'min': 0, 'max': 0.5, 'jednostka': 'μg/mL', 'opis': 'D-dimery'},
     'FIBRINOGEN': {'min': 200, 'max': 400, 'jednostka': 'mg/dL', 'opis': 'Fibrynogen'},
     'FIBRINOGEN_GL': {'min': 2.0, 'max': 3.93, 'jednostka': 'g/L', 'opis': 'Fibrynogen'},
-    'PT_ACT': {'min': 80, 'max': 120, 'jednostka': '%', 'opis': 'Aktywność protrombinowa'},
+    'PT_ACT': {'min': 80, 'max': 120, 'jednostka': '%', 'opis': 'PT Aktywność'},
     'FIBRINOGEN_ACT': {'min': 80, 'max': 120, 'jednostka': '%', 'opis': 'Aktywność fibrynogenu'},
     
     # === LEKI (MONITOROWANIE) ===
@@ -509,7 +509,7 @@ class MedicalNormsAnalyzer:
             'Kwas mykofenolowy': 'MPA',
             'PROKALCYTONINA': 'PCT',
             'Albumina': 'Albumin',
-            'AKTYWNOŚĆ': 'PT_ACT',
+            'PT AKTYWNOŚĆ': 'PT_ACT',
             'PT AKTYWNOŚĆ': 'PT_ACT',
             'FIBRYNOGEN AKTYWNOŚĆ': 'FIBRINOGEN_ACT',
             

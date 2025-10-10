@@ -50,6 +50,8 @@ def parsuj_dane_medyczne(html_content):
     soup = BeautifulSoup(html_content, 'html.parser')
     sekcje_tekstowe = {}
     opisy_procedur = {}
+    rtg_skierowania = []
+    rtg_opisy = []
     wyniki_wszystkie = []
     # 1. Wyodrębnij sekcje tekstowe (tytuł, pobyt, rozpoznania, epikryza, zalecenia, procedury, konsultacje)
     doc_body = soup.find('div', class_='doc_body')
@@ -143,11 +145,11 @@ def parsuj_dane_medyczne(html_content):
                         pierwsza_linia = blok_stripped.split('\n')[0]
                         opisy_procedur[pierwsza_linia] = blok_stripped
                     elif 'RTG KLATKI' in blok.upper():
-                        # Każdy blok RTG traktuj osobno - nie łącz
-                        # Ale pomiń bardzo krótkie (prawdopodobnie skierowania)
-                        if len(blok_stripped) > 50:  # Tylko jeśli opis ma więcej niż 50 znaków
-                            pierwsza_linia = blok_stripped.split('\n')[0]
-                            opisy_procedur[pierwsza_linia] = blok_stripped
+                        # Rozdziel skierowania i opisy RTG
+                        if ('skierow' in blok_stripped.lower() or 'skierowanie' in blok_stripped.lower()) and len(blok_stripped) < 200:
+                            rtg_skierowania.append(blok_stripped)
+                        elif len(blok_stripped) > 50:
+                            rtg_opisy.append(blok_stripped)
             
             # Teraz przetwórz tabele dla parametrów laboratoryjnych
             for tabela in sekcja.find_all('table'):
@@ -227,9 +229,18 @@ def parsuj_dane_medyczne(html_content):
         
         badania_z_ocenami[badanie_klucz]['parametry'].append(w)
     
-    # Filtruj puste procedury
+    # Specjalna logika: RTG KLATKI PIERSIOWEJ – usuwanie duplikatu i łączenie skierowań z opisami
+    if len(rtg_skierowania) > 5:
+        # Usuń pierwsze skierowanie (duplikat daty/godziny)
+        rtg_skierowania = rtg_skierowania[1:]
+    # Połącz skierowania z opisami (po kolejności)
+    for i in range(min(len(rtg_skierowania), len(rtg_opisy))):
+        tytul = f"RTG KLATKI PIERSIOWEJ {i+1}"
+        polaczony = rtg_skierowania[i] + "\n\n" + rtg_opisy[i]
+        opisy_procedur[tytul] = polaczony
+    # Dodaj pozostałe procedury
     opisy_procedur_filtered = {k: v for k, v in opisy_procedur.items() if v and v.strip()}
-    
+
     return {
         'wyniki_do_analizy': wyniki_z_ocena,  # Płaska lista dla kompatybilności
         'badania_grupowane': badania_z_ocenami,  # Nowa struktura pogrupowana
