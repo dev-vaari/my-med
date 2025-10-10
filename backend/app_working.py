@@ -27,10 +27,10 @@ def index():
     
     kokpit_html = """
 <!DOCTYPE html>
-<html lang="pl">
+<html lang=\"pl\">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset=\"UTF-8\">
+    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">
     <title>WebMed - System Analizy Trendów Medycznych</title>
     <style>
         * {
@@ -150,7 +150,7 @@ def index():
             flex-wrap: wrap;
         }
         
-        #upload-form input[type="file"] {
+        #upload-form input[type=\"file\"] {
             flex: 1;
             min-width: 200px;
             padding: 12px;
@@ -264,138 +264,7 @@ def index():
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h1>🏥 WebMed</h1>
-            <p>Zaawansowany System Analizy Trendów Medycznych</p>
-        </div>
-        
-        <div class="cards-grid">
-            <div class="card" onclick="window.location.href='/trends'">
-                <div class="card-icon">📈</div>
-                <h3>Analiza Trendów</h3>
-                <p>Analizuj trendy zdrowotne, wykrywaj anomalie i generuj raporty z wizualizacjami.</p>
-                <button class="card-action">Analizuj Trendy</button>
-            </div>
-            
-            <div class="card">
-                <div class="card-icon">📄</div>
-                <div class="upload-section">
-                    <h3>📄 Analiza Pojedynczego Pliku</h3>
-                    <p>Prześlij plik HTML z wynikami badań i otrzymaj natychmiastową analizę z wykresami i interpretacją.</p>
-                    <form id="upload-form" enctype="multipart/form-data">
-                        <input type="file" name="file" accept=".html" required>
-                        <button type="submit">Przeanalizuj</button>
-                    </form>
-                    <div class="loading" id="loading">
-                        <div class="spinner"></div>
-                        <p>Analizuję plik...</p>
-                    </div>
-                    <div id="result"></div>
-                </div>
-            </div>
-            
-            <div class="card" onclick="alert('Funkcja w przygotowaniu - użyj Analizy Trendów')">
-                <div class="card-icon">📋</div>
-                <h3>Raporty Medyczne</h3>
-                <p>Generuj szczegółowe raporty medyczne z analizą wszystkich parametrów i rekomendacjami.</p>
-                <button class="card-action">Generuj Raport</button>
-            </div>
-        </div>
-        
-        <div class="stats">
-            <div class="stat-card">
-                <div class="stat-number" id="filesCount">-</div>
-                <div class="stat-label">Pliki HTML</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-number" id="parametersCount">-</div>
-                <div class="stat-label">Parametry</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-number" id="trendsCount">-</div>
-                <div class="stat-label">Aktywne Trendy</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-number" id="alertsCount">-</div>
-                <div class="stat-label">Alerty</div>
-            </div>
-        </div>
-        
-        <div class="status-bar">
-            <div class="status-item">
-                <div class="status-indicator"></div>
-                <span>Serwer aktywny</span>
-            </div>
-            <div class="status-item">
-                <span>🕒 Ostatnia aktualizacja: """ + datetime.now().strftime('%d.%m.%Y %H:%M') + """</span>
-            </div>
-        </div>
-    </div>
-    
-    <script>
-        // Ładowanie statystyk
-        async function loadStats() {
-            try {
-                const response = await fetch('/api/trends/parametry');
-                const data = await response.json();
-                
-                document.getElementById('parametersCount').textContent = data.parametry ? data.parametry.length : '0';
-                document.getElementById('trendsCount').textContent = data.parametry ? data.parametry.filter(p => p.liczba_pomiarow > 5).length : '0';
-                document.getElementById('filesCount').textContent = '11';
-                document.getElementById('alertsCount').textContent = data.parametry ? data.parametry.filter(p => p.liczba_pomiarow < 3).length : '0';
-            } catch (error) {
-                console.error('Błąd ładowania statystyk:', error);
-            }
-        }
-        
-        // Upload form handler
-        document.getElementById('upload-form').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const formData = new FormData(this);
-            const loading = document.getElementById('loading');
-            const result = document.getElementById('result');
-            
-            loading.style.display = 'block';
-            result.style.display = 'none';
-            
-            try {
-                const response = await fetch('/analyze', {
-                    method: 'POST',
-                    body: formData
-                });
-                
-                const data = await response.json();
-                
-                loading.style.display = 'none';
-                result.style.display = 'block';
-                
-                if (data.error) {
-                    result.innerHTML = `<div style="color: red;"><strong>Błąd:</strong> ${data.error}</div>`;
-                } else {
-                    // Zapisz dane analizy w sessionStorage dla nowej karty
-                    sessionStorage.setItem('analysisData', JSON.stringify(data));
-                    
-                    // Otwórz analizę w nowej karcie
-                    window.open('/analysis', '_blank');
-                    
-                                        // Pokaż komunikat sukcesu
-                    result.innerHTML = `<div style="color: green;"><strong>Sukces!</strong> Analiza pliku ${data.filename} została otwarta w nowej karcie.</div>`;
-                }
-            } catch (error) {
-                loading.style.display = 'none';
-                result.style.display = 'block';
-                result.innerHTML = `<div style="color: red;"><strong>Błąd sieci:</strong> ${error.message}</div>`;
-            }
-        });
-        
-        // Load stats on page load
-        loadStats();
-    </script>
-</body>
-</html>
-"""
+    <div class=\"container\">\n        <div class=\"header\">\n            <h1>🏥 WebMed</h1>\n            <p>Zaawansowany System Analizy Trendów Medycznych</p>\n        </div>\n        \n        <div class=\"cards-grid\">\n            <div class=\"card\" onclick=\"window.location.href='/trends'\">\n                <div class=\"card-icon\">📈</div>\n                <h3>Analiza Trendów</h3>\n                <p>Analizuj trendy zdrowotne, wykrywaj anomalie i generuj raporty z wizualizacjami.</p>\n                <button class=\"card-action\">Analizuj Trendy</button>\n            </div>\n            \n            <div class=\"card\">\n                <div class=\"card-icon\">📄</div>\n                <div class=\"upload-section\">\n                    <h3>📄 Analiza Pojedynczego Pliku</h3>\n                    <p>Prześlij plik HTML z wynikami badań i otrzymaj natychmiastową analizę z wykresami i interpretacją.</p>\n                    <form id=\"upload-form\" enctype=\"multipart/form-data\">\n                        <input type=\"file\" name=\"file\" accept=\".html\" required>\n                        <button type=\"submit\">Przeanalizuj</button>\n                    </form>\n                    <div class=\"loading\" id=\"loading\">\n                        <div class=\"spinner\"></div>\n                        <p>Analizuję plik...</p>\n                    </div>\n                    <div id=\"result\"></div>\n                </div>\n            </div>\n            \n            <div class=\"card\" onclick=\"alert('Funkcja w przygotowaniu - użyj Analizy Trendów')\">\n                <div class=\"card-icon\">📋</div>\n                <h3>Raporty Medyczne</h3>\n                <p>Generuj szczegółowe raporty medyczne z analizą wszystkich parametrów i rekomendacjami.</p>\n                <button class=\"card-action\">Generuj Raport</button>\n            </div>\n        </div>\n        \n        <div class=\"stats\">\n            <div class=\"stat-card\">\n                <div class=\"stat-number\" id=\"filesCount\">-</div>\n                <div class=\"stat-label\">Pliki HTML</div>\n            </div>\n            <div class=\"stat-card\">\n                <div class=\"stat-number\" id=\"parametersCount\">-</div>\n                <div class=\"stat-label\">Parametry</div>\n            </div>\n            <div class=\"stat-card\">\n                <div class=\"stat-number\" id=\"trendsCount\">-</div>\n                <div class=\"stat-label\">Aktywne Trendy</div>\n            </div>\n            <div class=\"stat-card\">\n                <div class=\"stat-number\" id=\"alertsCount\">-</div>\n                <div class=\"stat-label\">Alerty</div>\n            </div>\n        </div>\n        \n        <div class=\"status-bar\">\n            <div class=\"status-item\">\n                <div class=\"status-indicator\"></div>\n                <span>Serwer aktywny</span>\n            </div>\n            <div class=\"status-item\">\n                <span>🕒 Ostatnia aktualizacja: """ + datetime.now().strftime('%d.%m.%Y %H:%M') + """</span>\n            </div>\n        </div>\n    </div>\n    \n    <script>\n        // Ładowanie statystyk\n        async function loadStats() {\n            try {\n                const response = await fetch('/api/trends/parametry');\n                const data = await response.json();\n                \n                document.getElementById('parametersCount').textContent = data.parametry ? data.parametry.length : '0';\n                document.getElementById('trendsCount').textContent = data.parametry ? data.parametry.filter(p => p.liczba_pomiarow > 5).length : '0';\n                document.getElementById('filesCount').textContent = '11';\n                document.getElementById('alertsCount').textContent = data.parametry ? data.parametry.filter(p => p.liczba_pomiarow < 3).length : '0';\n            } catch (error) {\n                console.error('Błąd ładowania statystyk:', error);\n            }\n        }\n        \n        // Upload form handler\n        document.getElementById('upload-form').addEventListener('submit', async function(e) {\n            e.preventDefault();\n            \n            const formData = new FormData(this);\n            const loading = document.getElementById('loading');\n            const result = document.getElementById('result');\n            \n            loading.style.display = 'block';\n            result.style.display = 'none';\n            \n            try {\n                const response = await fetch('/analyze', {\n                    method: 'POST',\n                    body: formData\n                });\n                \n                const data = await response.json();\n                \n                loading.style.display = 'none';\n                result.style.display = 'block';\n                \n                if (data.error) {\n                    result.innerHTML = `<div style=\\"color: red;\\"><strong>Błąd:</strong> ${data.error}</div>`;\n                } else {\n                    // Zapisz dane analizy w sessionStorage dla nowej karty\n                    sessionStorage.setItem('analysisData', JSON.stringify(data));\n                    \n                    // Otwórz analizę w nowej karcie\n                    window.open('/analysis', '_blank');\n                    \n                                        // Pokaż komunikat sukcesu\n                    result.innerHTML = `<div style=\\"color: green;\\"><strong>Sukces!</strong> Analiza pliku ${data.filename} została otwarta w nowej karcie.</div>`;\n                }\n            } catch (error) {\n                loading.style.display = 'none';\n                result.style.display = 'block';\n                result.innerHTML = `<div style=\\"color: red;\\"><strong>Błąd sieci:</strong> ${error.message}</div>`;\n            }\n        });\n        \n        // Load stats on page load\n        loadStats();\n    </script>\n</body>\n</html>\n"""
     return kokpit_html
 
 @app.route('/trends')
@@ -470,9 +339,9 @@ def analysis():
             background: #f8f9fa;
         }
         
-        .status-normal { color: #28a745; font-weight: bold; }
-        .status-high { color: #dc3545; font-weight: bold; }
-        .status-low { color: #ffc107; font-weight: bold; }
+        .status-normal { color: #28a745; font-weight: normal; }
+    .status-high { color: #dc3545; font-weight: normal; }
+    .status-low { color: #007bff; font-weight: normal; }
         
         .procedure-card {
             margin: 15px 0;
@@ -507,10 +376,16 @@ def analysis():
         
         .stat-normal { background: #28a745; }
         .stat-high { background: #dc3545; }
-        .stat-low { background: #ffc107; }
-        .stat-info { background: #17a2b8; }
+    .stat-low { background: #007bff; }
+    .stat-info { background: #6c757d; }
         
         .content-header {
+            .info-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+                gap: 24px;
+                margin-bottom: 24px;
+            }
             background: #495057;
             color: white;
             padding: 10px 15px;
@@ -589,8 +464,8 @@ def analysis():
         
         function displayAnalysis(data) {
             let html = `
-                <h2>📋 Wyniki analizy: ${data.filename}</h2>
-                <p><strong>Znalezionych parametrów:</strong> ${data.parametry_count}</p>
+                <h2 style="font-size:2.2em; margin-bottom: 24px;">📋 Analiza dokumentu: ${data.filename}</h2>
+                <p style="font-size:1.3em; font-weight:bold; margin-bottom: 32px; margin-top: 18px;">Znalezionych parametrów: <span style='font-size:1.4em; color:#667eea;'>${data.parametry_count}</span></p>
             `;
             
             // Statystyki norm
@@ -604,7 +479,6 @@ def analysis():
                 html += '</div>';
             }
             
-            // Wyniki badań laboratoryjnych w pasku (zamiast sekcji)
             if (data.parametry && data.parametry.length > 0) {
                 // Grupuj parametry według badań
                 const grupy = {};
@@ -619,17 +493,24 @@ def analysis():
                     html += `<div class="status-item"><span style="font-weight:bold;">${grupa === 'Wyniki badań laboratoryjnych' ? '🧪 Wyniki badań laboratoryjnych' : grupa}</span> (${parametry.length})</div>`;
                 });
                 html += '</div>';
-                // Wyświetl każdą grupę
-                Object.entries(grupy).forEach(([grupa, parametry]) => {
+                // Wyświetl tylko sekcję Wyniki badań laboratoryjnych jako nagłówek
+                if (grupy['Wyniki badań laboratoryjnych']) {
+                    const count = grupy['Wyniki badań laboratoryjnych'].length;
+                    html += `<div style="font-size:1.6em; font-weight:bold; margin-top:38px; margin-bottom:22px; color:#222;">🧪 Wyniki badań laboratoryjnych (${count})</div>`;
                     html += '<div style="margin-bottom: 25px;">';
-                    html += `<div class="test-header">${grupa}</div>`;
                     html += '<table class="param-table">';
                     html += '<thead><tr>';
                     html += '<th>Parametr</th><th>Wartość</th><th>Zakres</th><th>Status</th><th>Data</th>';
                     html += '</tr></thead><tbody>';
-                    parametry.forEach(param => {
-                        const statusClass = param.status === 'norma' ? 'status-normal' : 
-                                           param.status === 'za_wysokie' ? 'status-high' : 'status-low';
+                    grupy['Wyniki badań laboratoryjnych'].forEach(param => {
+                        let statusClass = 'status-low';
+                        if (param.status === 'norma') statusClass = 'status-normal';
+                        else if (param.status === 'za_wysokie') statusClass = 'status-high';
+                        else if (param.status === 'za_niskie') statusClass = 'status-low';
+                        else if (param.status === 'razem') statusClass = 'stat-info';
+                        let statusText = param.status.replace(/_/g, ' ');
+                        if (statusText === 'za wysokie') statusText = 'za wysoka';
+                        if (statusText === 'za niskie') statusText = 'za niska';
                         html += '<tr class="param-row">';
                         html += `<td><strong>${param.nazwa}</strong>`;
                         if (param.interpretacja) {
@@ -638,7 +519,45 @@ def analysis():
                         html += '</td>';
                         html += `<td>${param.wartosc}</td>`;
                         html += `<td>${param.zakres || '-'}</td>`;
-                        html += `<td class="${statusClass}">${param.status}</td>`;
+                        html += `<td class="${statusClass}">${statusText}</td>`;
+                        html += `<td>${param.data || '-'}</td>`;
+                        html += '</tr>';
+                        if (param.rekomendacja) {
+                            html += '<tr style="background: #f9f9f9;">';
+                            html += `<td colspan="5" style="font-size: 0.9em; padding: 8px;">`;
+                            html += `<strong>Rekomendacja:</strong> ${param.rekomendacja}`;
+                            html += '</td></tr>';
+                        }
+                    });
+                    html += '</tbody></table></div>';
+                }
+                // Pozostałe grupy (np. inne badania) pozostają bez zmian
+                Object.entries(grupy).forEach(([grupa, parametry]) => {
+                    if (grupa === 'Wyniki badań laboratoryjnych') return;
+                    html += '<div style="margin-bottom: 25px;">';
+                    html += `<div class="test-header">${grupa}</div>`;
+                    html += '<table class="param-table">';
+                    html += '<thead><tr>';
+                    html += '<th>Parametr</th><th>Wartość</th><th>Zakres</th><th>Status</th><th>Data</th>';
+                    html += '</tr></thead><tbody>';
+                    parametry.forEach(param => {
+                        let statusClass = 'status-low';
+                        if (param.status === 'norma') statusClass = 'status-normal';
+                        else if (param.status === 'za_wysokie') statusClass = 'status-high';
+                        else if (param.status === 'za_niskie') statusClass = 'status-low';
+                        else if (param.status === 'razem') statusClass = 'stat-info';
+                        let statusText = param.status.replace(/_/g, ' ');
+                        if (statusText === 'za wysokie') statusText = 'za wysoka';
+                        if (statusText === 'za niskie') statusText = 'za niska';
+                        html += '<tr class="param-row">';
+                        html += `<td><strong>${param.nazwa}</strong>`;
+                        if (param.interpretacja) {
+                            html += `<div style='font-size:0.9em; color:#555; margin-top:4px;'><strong>Interpretacja:</strong> ${param.interpretacja}</div>`;
+                        }
+                        html += '</td>';
+                        html += `<td>${param.wartosc}</td>`;
+                        html += `<td>${param.zakres || '-'}</td>`;
+                        html += `<td class="${statusClass}">${statusText}</td>`;
                         html += `<td>${param.data || '-'}</td>`;
                         html += '</tr>';
                         if (param.rekomendacja) {
@@ -652,9 +571,9 @@ def analysis():
                 });
             }
             
-            // Procedury medyczne
+            // Badania i zabiegi
             if (data.opisy_procedur && Object.keys(data.opisy_procedur).length > 0) {
-                html += '<h3>🏥 Procedury medyczne</h3>';
+                html += '<h3>🏥 Badania i zabiegi</h3>';
                 for (const [procedura, opis] of Object.entries(data.opisy_procedur)) {
                     html += `<div class="procedure-card">`;
                     html += `<h4>${procedura}</h4>`;
@@ -666,14 +585,39 @@ def analysis():
             // Sekcje tekstowe
             if (data.sekcje_tekstowe && Object.keys(data.sekcje_tekstowe).length > 0) {
                 html += '<h3>📝 Dodatkowe informacje</h3>';
-                for (const [sekcja, tekst] of Object.entries(data.sekcje_tekstowe)) {
+                // Lista sekcji w preferowanej kolejności
+                const preferowane = [
+                    'Epikryza',
+                    'Konsultacje',
+                    'Podane leki',
+                    'Procedury',
+                    'Pobyty na oddziałach',
+                    'Rozpoznania',
+                    'Zalecenia'
+                ];
+                // Wyświetl w gridzie
+                html += '<div class="info-grid">';
+                // Najpierw preferowane sekcje
+                preferowane.forEach(sekcja => {
+                    const tekst = data.sekcje_tekstowe[sekcja];
                     if (tekst && tekst.trim()) {
                         html += `<div class="section-card">`;
                         html += `<div class="content-header">${sekcja}</div>`;
                         html += `<p style="white-space: pre-wrap;">${tekst}</p>`;
                         html += `</div>`;
                     }
-                }
+                });
+                // Pozostałe sekcje (niepowtarzające się)
+                Object.entries(data.sekcje_tekstowe).forEach(([sekcja, tekst]) => {
+                    if (preferowane.includes(sekcja)) return;
+                    if (tekst && tekst.trim()) {
+                        html += `<div class="section-card">`;
+                        html += `<div class="content-header">${sekcja}</div>`;
+                        html += `<p style="white-space: pre-wrap;">${tekst}</p>`;
+                        html += `</div>`;
+                    }
+                });
+                html += '</div>';
             }
             
             html += '<div style="text-align: center; margin-top: 30px;">';
