@@ -155,7 +155,7 @@ NORMY_REFERENCYJNE = {
     'DDIMER': {'min': 0, 'max': 0.5, 'jednostka': 'μg/mL', 'opis': 'D-dimery'},
     'FIBRINOGEN': {'min': 200, 'max': 400, 'jednostka': 'mg/dL', 'opis': 'Fibrynogen'},
     'FIBRINOGEN_GL': {'min': 2.0, 'max': 3.93, 'jednostka': 'g/L', 'opis': 'Fibrynogen'},
-    'PT_ACT': {'min': 80, 'max': 120, 'jednostka': '%', 'opis': 'PT Aktywność'},
+    'PT_ACT': {'min': 80, 'max': 120, 'jednostka': '%', 'opis': 'PT-Aktywność czasu protrombinowego'},
     'FIBRINOGEN_ACT': {'min': 80, 'max': 120, 'jednostka': '%', 'opis': 'Aktywność fibrynogenu'},
     
     # === LEKI (MONITOROWANIE) ===
@@ -511,6 +511,8 @@ class MedicalNormsAnalyzer:
             'Albumina': 'Albumin',
             'PT AKTYWNOŚĆ': 'PT_ACT',
             'PT AKTYWNOŚĆ': 'PT_ACT',
+            'AKTYWNOŚĆ': 'PT_ACT',  # Dodane - parametr występujący jako sama "AKTYWNOŚĆ"
+            'Aktywność': 'PT_ACT',  # Dodane - parametr występujący jako sama "Aktywność"
             'FIBRYNOGEN AKTYWNOŚĆ': 'FIBRINOGEN_ACT',
             
             # === NOWE PARAMETRY ===

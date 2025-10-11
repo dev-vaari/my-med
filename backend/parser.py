@@ -241,6 +241,35 @@ def parsuj_dane_medyczne(html_content):
     # Dodaj pozostałe procedury
     opisy_procedur_filtered = {k: v for k, v in opisy_procedur.items() if v and v.strip()}
 
+    # Uzupełnij pole 'zakres' dla każdego wyniku
+    for w in wyniki_z_ocena:
+        # Jeśli zakres jest pusty lub nie istnieje, wypełnij na podstawie normy
+        if not w.get('zakres') or w.get('zakres') == '':
+            norma = w.get('norma')
+            zakres = ''
+            if isinstance(norma, dict):
+                min_val = norma.get('min')
+                max_val = norma.get('max')
+                opis = norma.get('opis')
+                if min_val is not None and max_val is not None:
+                    zakres = f"{min_val} - {max_val}"
+                elif opis:
+                    zakres = opis
+            elif isinstance(norma, str) and norma:  # Jeśli norma to niepusty string
+                zakres = norma
+
+            # Jeśli udało się ustalić zakres, przypisz go
+            if zakres:
+                w['zakres'] = zakres
+
+    # Diagnostyka - wyświetl pierwsze 5 wyników
+    print("\n--- DIAGNOSTYKA ZAKRESÓW ---")
+    for idx, w in enumerate(wyniki_z_ocena[:5]):
+        print(f"Parametr {idx+1}: {w['parametr']}")
+        print(f"  - zakres po uzupełnieniu: '{w.get('zakres', 'BRAK')}'")
+        print(f"  - norma: {type(w.get('norma'))}: {w.get('norma')}")
+        print(f"  - wynik: {w['wynik']}")
+
     return {
         'wyniki_do_analizy': wyniki_z_ocena,  # Płaska lista dla kompatybilności
         'badania_grupowane': badania_z_ocenami,  # Nowa struktura pogrupowana
