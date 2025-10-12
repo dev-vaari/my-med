@@ -8,13 +8,13 @@ document.getElementById('upload-form').addEventListener('submit', async function
     const resultDiv = document.getElementById('result');
     if (response.ok) {
         const data = await response.json();
-        if (data.status === 'ok' && data.data) {
+        if (data.status === 'ok') {
             // Wyczyść poprzednie wyniki
             resultDiv.innerHTML = '';
             
             // === SEKCJA: STATYSTYKI NORM MEDYCZNYCH ===
-            if (data.data.statystyki_norm) {
-                const stats = data.data.statystyki_norm;
+            if (data.statystyki_norm) {
+                const stats = data.statystyki_norm;
                 const statsDiv = document.createElement('div');
                 statsDiv.className = 'stats-section';
                 statsDiv.innerHTML = `
@@ -53,10 +53,10 @@ document.getElementById('upload-form').addEventListener('submit', async function
             }
             
             // Sekcja: Parametry do analizy z oceną norm
-            if (data.data.wyniki_do_analizy && data.data.wyniki_do_analizy.length > 0) {
+            if (data.parametry && data.parametry.length > 0) {
                 const parametryDiv = document.createElement('div');
                 parametryDiv.innerHTML = `
-                    <h3>📊 Parametry laboratoryjne z oceną norm (${data.data.wyniki_do_analizy.length})</h3>
+                    <h3>📊 Parametry laboratoryjne z oceną norm (${data.parametry.length})</h3>
                     <table class="params-table">
                         <thead>
                             <tr>
@@ -73,7 +73,7 @@ document.getElementById('upload-form').addEventListener('submit', async function
                             ${(() => {
                                 // Grupuj parametry według badania
                                 const grupyBadan = {};
-                                data.data.wyniki_do_analizy.forEach(p => {
+                                data.parametry.forEach(p => {
                                     const badanie = p.badanie || 'Nieokreślone badanie';
                                     if (!grupyBadan[badanie]) {
                                         grupyBadan[badanie] = [];
@@ -132,7 +132,7 @@ document.getElementById('upload-form').addEventListener('submit', async function
                 resultDiv.appendChild(parametryDiv);
                 
                 // Alerty dla nieprawidłowych wartości
-                const nieprawidlowe = data.data.wyniki_do_analizy.filter(p => 
+                const nieprawidlowe = data.parametry.filter(p => 
                     p.ocena === 'za_niskie' || p.ocena === 'za_wysokie' || p.ocena === 'nieprawidłowe'
                 );
                 
@@ -190,11 +190,11 @@ document.getElementById('upload-form').addEventListener('submit', async function
             }
             
             // Sekcja: Opisy procedur diagnostycznych
-            if (data.data.opisy_procedur && Object.keys(data.data.opisy_procedur).length > 0) {
+            if (data.opisy_procedur && Object.keys(data.opisy_procedur).length > 0) {
                 // Filtruj procedury - usuń puste opisy
                 const niepusteProcedury = {};
-                for (const nazwa in data.data.opisy_procedur) {
-                    const tekst = data.data.opisy_procedur[nazwa];
+                for (const nazwa in data.opisy_procedur) {
+                    const tekst = data.opisy_procedur[nazwa];
                     if (tekst && tekst.trim().length > 0) {
                         niepusteProcedury[nazwa] = tekst;
                     }
@@ -221,12 +221,12 @@ document.getElementById('upload-form').addEventListener('submit', async function
             }
             
             // Sekcja: Sekcje tekstowe dokumentu
-            if (data.data.sekcje_tekstowe && Object.keys(data.data.sekcje_tekstowe).length > 0) {
+            if (data.sekcje_tekstowe && Object.keys(data.sekcje_tekstowe).length > 0) {
                 const sekcjeDiv = document.createElement('div');
-                sekcjeDiv.innerHTML = '<h3>📄 Sekcje dokumentu (' + Object.keys(data.data.sekcje_tekstowe).length + ')</h3>';
+                sekcjeDiv.innerHTML = '<h3>📄 Sekcje dokumentu (' + Object.keys(data.sekcje_tekstowe).length + ')</h3>';
                 
-                for (const nazwa in data.data.sekcje_tekstowe) {
-                    const tekst = data.data.sekcje_tekstowe[nazwa];
+                for (const nazwa in data.sekcje_tekstowe) {
+                    const tekst = data.sekcje_tekstowe[nazwa];
                     const sekcjaDiv = document.createElement('div');
                     sekcjaDiv.style.marginBottom = '15px';
                     sekcjaDiv.style.border = '1px solid #ddd';
@@ -247,6 +247,24 @@ document.getElementById('upload-form').addEventListener('submit', async function
             statusDiv.style.marginBottom = '20px';
             statusDiv.innerHTML = '<strong>✅ ' + data.message + '</strong>';
             resultDiv.insertBefore(statusDiv, resultDiv.firstChild);
+            
+            // Przycisk do przejścia do pełnej analizy
+            const analysisButton = document.createElement('button');
+            analysisButton.textContent = '📊 Zobacz pełną analizę';
+            analysisButton.style.background = '#007cba';
+            analysisButton.style.color = 'white';
+            analysisButton.style.border = 'none';
+            analysisButton.style.padding = '10px 20px';
+            analysisButton.style.borderRadius = '5px';
+            analysisButton.style.cursor = 'pointer';
+            analysisButton.style.marginBottom = '20px';
+            analysisButton.onclick = function() {
+                // Zapisz dane w sessionStorage
+                sessionStorage.setItem('analysisData_v2', JSON.stringify(data));
+                // Przekieruj do strony analizy
+                window.location.href = '/analysis';
+            };
+            resultDiv.insertBefore(analysisButton, resultDiv.firstChild);
         } else {
             resultDiv.innerHTML = '<div style="background: #ffe8e8; padding: 10px; border-radius: 5px;">❌ ' + (data.message || 'Błąd analizy') + '</div>';
         }

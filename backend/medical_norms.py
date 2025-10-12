@@ -293,12 +293,12 @@ def ocen_parametr_opisowy(norma, wartosc):
     
     # Sprawdź czy wartość jest zgodna z normą
     if wartosc_lower == norma_oczekiwana:
-        return 'w_normie', f'Wartość "{wartosc}" zgodna z normą "{norma["norma"]}"'
+        return 'norma', f'Wartość "{wartosc}" zgodna z normą "{norma["norma"]}"'
     
     # Sprawdź czy wartość jest w tolerowanych wartościach
     tolerowane = norma.get('toleruje', [])
     if wartosc_lower in [t.lower() for t in tolerowane]:
-        return 'w_normie', f'Wartość "{wartosc}" w tolerowanym zakresie'
+        return 'norma', f'Wartość "{wartosc}" w tolerowanym zakresie'
     
     # Wartość nieprawidłowa
     return 'nieprawidłowe', f'Wartość "{wartosc}" nieprawidłowa (norma: "{norma["norma"]}")'
@@ -716,7 +716,7 @@ class MedicalNormsAnalyzer:
                 status, uwagi = ocen_parametr_opisowy(norma, wynik)
                 wyniki['ocena'] = status
                 wyniki['opis'] = uwagi
-                if status == 'w_normie':
+                if status == 'norma':
                     wyniki['status_class'] = 'normal'
                 elif status == 'nieprawidłowe':
                     wyniki['status_class'] = 'incorrect'
