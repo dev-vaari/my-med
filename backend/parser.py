@@ -182,8 +182,11 @@ def parsuj_dane_medyczne(html_content):
             
             # Resztę sekcji "WYNIKI BADAŃ" (po usunięciu procedur) dodaj jako sekcję tekstową
             # ale tylko jeśli nie zawiera procedur
-            if not any(proc in tekst_sekcji.upper() for proc in ['ECHOKARDIOGRAFIA PRZEZKLATKOWA', 'ECHOKARDIOGRAFIA', 'BIOPSJA SERCA', 'ELEKTROKARDIOGRAFIA', 'EKG 12-ODPROWADZEŃ', 'EKG (', 'GASTROSKOPIA', 'RTG KLATKI']):
+            zawiera_procedury = any(proc in tekst_sekcji.upper() for proc in ['ECHOKARDIOGRAFIA PRZEZKLATKOWA', 'ECHOKARDIOGRAFIA', 'BIOPSJA SERCA', 'ELEKTROKARDIOGRAFIA', 'EKG 12-ODPROWADZEŃ', 'EKG (', 'GASTROSKOPIA', 'RTG KLATKI'])
+            if not zawiera_procedury:
                 sekcje_tekstowe[nazwa] = tekst
+            else:
+                pass  # Procedury są wyciągane osobno
         else:
             # Inne sekcje (epikryza, zalecenia, rozpoznania, itp.)
             sekcje_tekstowe[nazwa] = tekst
@@ -269,6 +272,13 @@ def parsuj_dane_medyczne(html_content):
         print(f"  - zakres po uzupełnieniu: '{w.get('zakres', 'BRAK')}'")
         print(f"  - norma: {type(w.get('norma'))}: {w.get('norma')}")
         print(f"  - wynik: {w['wynik']}")
+
+    # Dodaj sekcję "Badania" jeśli są opisy procedur
+    if opisy_procedur_filtered:
+        badania_tekst = ""
+        for nazwa, opis in opisy_procedur_filtered.items():
+            badania_tekst += f"{nazwa}\n{opis}\n\n"
+        sekcje_tekstowe['Badania'] = badania_tekst.strip()
 
     return {
         'wyniki_do_analizy': wyniki_z_ocena,  # Płaska lista dla kompatybilności
