@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyMed - Analiza Pliku</title>
+    <link rel="stylesheet" href="/static/style.css?v=20251011_2">
+</head>
+<body>
+    <div class="header">
+        <h1>🏥 MyMed - Analiza Pliku</h1>
+        <div style="margin-top: 10px; text-align: center;">
+            <a href="/" style="background: #667eea; color: white; padding: 8px 16px; text-decoration: none; border-radius: 5px; font-size: 14px;">← Powrót do kokpitu</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="analysis-content" id="analysisContent">
+            <div style="text-align: center; padding: 50px;">
+                <div style="font-size: 48px; margin-bottom: 20px;">⏳</div>
+                <h3>Ładowanie analizy...</h3>
+                <p>Proszę czekać, ładujemy dane z sessionStorage</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Załaduj dane z sessionStorage
+        window.onload = function() {
+            const analysisData = sessionStorage.getItem('analysisData');
+            const oldAnalysisData = sessionStorage.getItem('analysisData_v2');
+
+            // Jeśli są stare dane, wyczyść i przeładuj
+            if (oldAnalysisData && !analysisData) {
+                sessionStorage.removeItem('analysisData_v2');
+                location.reload();
+                return;
+            }
+
+            if (!analysisData) {
+                document.getElementById('analysisContent').innerHTML = `
+                    <div style="text-align: center; padding: 50px; color: #dc3545;">
+                        <div style="font-size: 48px; margin-bottom: 20px;">❌</div>
+                        <h3>Brak danych analizy</h3>
+                        <p>Nie znaleziono danych analizy. Proszę wrócić do strony głównej i ponownie przesłać plik.</p>
+                        <a href="/" style="color: #007bff; text-decoration: none; font-weight: bold;">← Powrót do kokpitu</a>
+                    </div>
+                `;
+                return;
+            }
+
+            try {
+                const data = JSON.parse(analysisData);
+                displayAnalysis(data);
+            } catch (error) {
+                document.getElementById('analysisContent').innerHTML = `
+                    <div style="text-align: center; padding: 50px; color: #dc3545;">
+                        <div style="font-size: 48px; margin-bottom: 20px;">❌</div>
+                        <h3>Błąd ładowania danych</h3>
+                        <p>Nie udało się załadować danych analizy: ${error.message}</p>
+                        <a href="/" style="color: #007bff; text-decoration: none; font-weight: bold;">← Powrót do kokpitu</a>
+                    </div>
+                `;
+            }
+        }
+
+        function displayAnalysis(data) {
+            // Funkcja do czyszczenia pustych wierszy zawierających tylko numery punktów
+            function cleanEmptyNumberedLines(text) {
+                const lines = text.split('\n');
+                const cleanedLines = [];
+                
+                for (const line of lines) {
+                    // Usuń wiersze zawierające tylko numer z kropką i ewentualne spacje
+                    if (!/^\s*\d+\.\s*$/.test(line.trim())) {
+                        cleanedLines.push(line);
+                    }
+                }
+                
+                return cleanedLines.join('\n').trim();
+            }
+
+            // Funkcja do usuwania duplikatu bloku leków z sekcji Zalecenia
+            function removeMedicationBlockFromText(text) {
+                const lines = text.split('\n');
+                const result = [];
+                let skipMode = false;
+                
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i];
+                    
+                    // Sprawdź czy wiersz zawiera "LEKI" (w różnych przypadkach)
+                    if (/\b(?:LEKI|leki|Leki)\b/.test(line)) {
+                        skipMode = true;
+                        continue; // Pomiń ten wiersz
+                    }
+                    
+                    // Jeśli jesteśmy w trybie pomijania, sprawdź czy dotarliśmy do "Uwagi"
+                    if (skipMode) {
+                        if (line.toLowerCase().includes('uwagi')) {
+                            skipMode = false;
+                            result.push(line); // Dodaj "Uwagi" i zakończ pomijanie
+                        }
+                        // W przeciwnym razie pomijaj wiersze
+                        continue;
+                    }
+                    
+                    result.push(line);
+                }
+                
+                return result.join('\n').trim();
+            }
+            // Funkcja do znajdowania bloku leków między markerami początku i końca
+            function findMedicationBlock(text) {
+                const startMarkers = [
+                    "STAŁE PRZYJMOWANIE NASTĘPUJĄCYCH LEKÓW:",
+                    "Regularnego stosowania leków:",
+                    "Regularnego stosowania leków (zapisany schemat dawkowania to: rano-południe-wieczór):"
+                ];
+                
+                // Znajdź początek bloku
+                let startIndex = -1;
+                let foundMarker = null;
+                
+                for (const marker of startMarkers) {
+                    const index = text.toUpperCase().indexOf(marker.toUpperCase());
+                    if (index !== -1 && (startIndex === -1 || index < startIndex)) {
+                        startIndex = index;
+                        foundMarker = marker;
+                    }
+                }
+                
+                if (startIndex === -1) {
+                    return null; // Nie znaleziono początku bloku
+                }
+                
+                // Znajdź koniec bloku - wiersz zawierający "eRecepta" (bez uwzględniania wielkości liter i znaków specjalnych)
+                const textFromStart = text.substring(startIndex);
+                const lines = textFromStart.split('\n');
+                
+                let endIndex = startIndex;
+                for (let i = 0; i < lines.length; i++) {
+                    // Sprawdź czy wiersz zawiera "recept" (bez uwzględniania wielkości liter i znaków specjalnych)
+                    const lineNormalized = lines[i].toLowerCase().replace(/[^a-z0-9]/g, '');
+                    if (lineNormalized.includes('recept')) {
+                        // Znaleziono wiersz z eRecepta - koniec bloku to koniec tego wiersza
+                        endIndex = startIndex;
+                        for (let j = 0; j <= i; j++) {
+                            endIndex += lines[j].length + 1; // +1 dla znaku nowej linii
+                        }
+                        endIndex -= 1; // Odejmij ostatni znak nowej linii
+                        break;
+                    }
+                }
+                
+                // Jeśli nie znaleziono recepty, znajdź ostatni wiersz zawierający opis leku
+                if (endIndex === startIndex) {
+                    // Znajdź wszystkie wiersze od markera
+                    const textFromStart = text.substring(startIndex);
+                    const lines = textFromStart.split('\n');
+                    
+                    // Szukaj ostatniego wiersza zawierającego opis leku (zawiera dawkę i jednostkę)
+                    let lastMedicationLineIndex = -1;
+                    for (let i = 0; i < lines.length; i++) {
+                        const line = lines[i].trim();
+                        // Sprawdź czy wiersz zawiera typowe oznaczenia dawek: mg, tabl, kaps, ml, itp.
+                        if (line && /\b(mg|tabl|kaps|ml|g|mcg|jednostek?|dawka|co drugi dzień|o godz|we wtorki|we piątki)\b/i.test(line)) {
+                            lastMedicationLineIndex = i;
+                        }
+                    }
+                    
+                    if (lastMedicationLineIndex !== -1) {
+                        // Użyj końca ostatniego wiersza z lekiem jako koniec bloku
+                        endIndex = startIndex;
+                        for (let j = 0; j <= lastMedicationLineIndex; j++) {
+                            endIndex += lines[j].length + 1; // +1 dla znaku nowej linii
+                        }
+                        endIndex -= 1; // Odejmij ostatni znak nowej linii
+                    } else {
+                        // Jeśli nie znaleziono żadnego wiersza z lekiem, użyj całego tekstu od markera
+                        endIndex = text.length;
+                    }
+                }
+                
+                return {
+                    startIndex,
+                    endIndex,
+                    medicationText: text.substring(startIndex, endIndex).trim(),
+                    remainingText: cleanEmptyNumberedLines(text.substring(0, startIndex).trim() + (endIndex < text.length ? '\n' + text.substring(endIndex).trim() : ''))
+                };
+            }
+
+            let html = '';
+
+            // Tytuł pliku
+            if (data.filename) {
+                html += `<h2 style="text-align: center; color: #333; margin-bottom: 30px;">Analiza pliku: ${data.filename}</h2>`;
+            }
+
+            // Liczenie parametrów dla badge'ów
+            let totalParams = data.parametry ? data.parametry.length : 0;
+            let normalCount = data.parametry ? data.parametry.filter(p => p.status === 'norma').length : 0;
+            let highCount = data.parametry ? data.parametry.filter(p => p.status === 'za_wysokie').length : 0;
+            let lowCount = data.parametry ? data.parametry.filter(p => p.status === 'za_niskie').length : 0;
+
+            // Badge'y z podsumowaniem parametrów
+            if (totalParams > 0) {
+                html += '<div style="text-align: center; margin-bottom: 30px;">';
+                html += `<span style="display: inline-block; background: #6c757d; color: white; padding: 8px 16px; border-radius: 20px; margin: 0 5px; font-weight: bold;">Parametry: ${totalParams}</span>`;
+                html += `<span style="display: inline-block; background: #28a745; color: white; padding: 8px 16px; border-radius: 20px; margin: 0 5px; font-weight: bold;">W normie: ${normalCount}</span>`;
+                html += `<span style="display: inline-block; background: #dc3545; color: white; padding: 8px 16px; border-radius: 20px; margin: 0 5px; font-weight: bold;">Za wysokie: ${highCount}</span>`;
+                html += `<span style="display: inline-block; background: #007bff; color: white; padding: 8px 16px; border-radius: 20px; margin: 0 5px; font-weight: bold;">Za niskie: ${lowCount}</span>`;
+                html += '</div>';
+            }
+
+            // Parametry z oceną
+            if (data.parametry && data.parametry.length > 0) {
+                html += '<h3>📊 Wyniki badań laboratoryjnych</h3>';
+                html += '<table class="param-table">';
+                html += '<tr><th>Parametr</th><th>Wynik</th><th>Zakres</th><th>Ocena</th><th>Norma</th></tr>';
+
+                data.parametry.forEach(param => {
+                    const statusClass = param.status === 'norma' ? 'status-normal' :
+                                      param.status === 'za_wysokie' ? 'status-high' : 'status-low';
+                    html += `<tr>`;
+                    html += `<td>${param.nazwa}</td>`;
+                    html += `<td>${param.wartosc}</td>`;
+                    html += `<td>${param.zakres}</td>`;
+                    html += `<td class="${statusClass}">${param.status || 'brak'}</td>`;
+                    html += `<td>${param.norma || 'brak'}</td>`;
+                    html += `</tr>`;
+                });
+
+                html += '</table>';
+            }
+
+            // Sekcje tekstowe
+            if (data.sekcje_tekstowe && Object.keys(data.sekcje_tekstowe).length > 0) {
+                console.log('Dostępne sekcje tekstowe:', Object.keys(data.sekcje_tekstowe));
+                html += '<h3>📝 Dodatkowe informacje</h3>';
+
+                // Najpierw sprawdź wszystkie sekcje w poszukiwaniu kompletnego bloku leków
+                let medicationBlock = null;
+                let medicationSectionName = null;
+
+                for (const [sectionName, sectionText] of Object.entries(data.sekcje_tekstowe)) {
+                    console.log(`Sprawdzam sekcję "${sectionName}" dla bloku leków:`, sectionText ? `długość: ${sectionText.length}` : 'undefined');
+                    const blockResult = findMedicationBlock(sectionText);
+                    if (blockResult) {
+                        console.log(`Znaleziono blok leków w sekcji "${sectionName}"`);
+                        medicationBlock = blockResult;
+                        medicationSectionName = sectionName;
+                        break; // Znaleźliśmy kompletny blok, przestań szukać
+                    }
+                }
+
+                // Jeśli znaleziono blok leków, wyświetl go jako osobną sekcję
+                if (medicationBlock) {
+                    html += '<h4>Leki</h4>';
+                    html += `<div class="section-card">`;
+                    html += `<div class="content-header">Leki</div>`;
+                    html += `<p style="white-space: pre-wrap;">${medicationBlock.medicationText}</p>`;
+                    html += `</div>`;
+                }
+
+                // Lista sekcji w preferowanej kolejności
+                const preferowane = [
+                    'Epikryza',
+                    'Konsultacje',
+                    'Podane leki',
+                    'Procedury',
+                    'Pobyty na oddziałach',
+                    'Rozpoznania',
+                    'Badania',
+                    'ZALECENIA'
+                ];
+
+                // Wyświetl w zwykłym divie (bez grid)
+                html += '<div class="info-container">';
+
+                // Najpierw preferowane sekcje
+                preferowane.forEach(sekcja => {
+                    const tekst = data.sekcje_tekstowe[sekcja];
+                    console.log(`Sprawdzam sekcję "${sekcja}":`, tekst ? `długość: ${tekst.length}, trim: "${tekst.trim()}"` : 'undefined');
+                    if (tekst && tekst.trim()) {
+                        // Jeśli to sekcja zawierająca blok leków, wyświetl pozostały tekst
+                        if (sekcja === medicationSectionName && medicationBlock) {
+                            let cleanedText = medicationBlock.remainingText;
+                            // Jeśli to sekcja Zalecenia, usuń duplikat bloku leków
+                            if (sekcja.toUpperCase().includes('ZALECENIA')) {
+                                cleanedText = removeMedicationBlockFromText(cleanedText);
+                            }
+                            // Wyświetl sekcję nawet jeśli pozostały tekst jest pusty, ale zawiera blok leków
+                            if (cleanedText.trim() || medicationBlock.medicationText.trim()) {
+                                html += `<div class="section-card">`;
+                                html += `<div class="content-header">${sekcja}</div>`;
+                                if (cleanedText.trim()) {
+                                    html += `<p style="white-space: pre-wrap;">${cleanedText}</p>`;
+                                }
+                                html += `</div>`;
+                            }
+                        } else {
+                            // Normalne wyświetlanie sekcji
+                            html += `<div class="section-card">`;
+                            html += `<div class="content-header">${sekcja}</div>`;
+                            html += `<p style="white-space: pre-wrap;">${tekst}</p>`;
+                            html += `</div>`;
+                        }
+                    }
+                });
+
+                // Pozostałe sekcje (niepowtarzające się)
+                Object.entries(data.sekcje_tekstowe).forEach(([sekcja, tekst]) => {
+                    console.log(`Sprawdzam pozostałą sekcję "${sekcja}":`, tekst ? `długość: ${tekst.length}, trim: "${tekst.trim().substring(0, 50)}..."` : 'undefined');
+                    if (preferowane.includes(sekcja)) return;
+                    // Zmniejsz restrykcyjność - wyświetlaj sekcje które mają jakąkolwiek zawartość
+                    if (!tekst || tekst.trim().length === 0) return;
+
+                    // Jeśli to sekcja zawierająca blok leków, wyświetl pozostały tekst
+                    if (sekcja === medicationSectionName && medicationBlock) {
+                        let cleanedText = medicationBlock.remainingText;
+                        // Jeśli to sekcja Zalecenia, usuń duplikat bloku leków
+                        if (sekcja.toUpperCase().includes('ZALECENIA')) {
+                            cleanedText = removeMedicationBlockFromText(cleanedText);
+                        }
+                        // Zawsze wyświetlaj sekcję zawierającą blok leków
+                        html += `<div class="section-card">`;
+                        html += `<div class="content-header">${sekcja}</div>`;
+                        if (cleanedText.trim()) {
+                            html += `<p style="white-space: pre-wrap;">${cleanedText}</p>`;
+                        } else {
+                            html += `<p style="color: #666; font-style: italic;">Zawartość została przeniesiona do sekcji "Leki"</p>`;
+                        }
+                        html += `</div>`;
+                    } else {
+                        // Normalne wyświetlanie sekcji
+                        html += `<div class="section-card">`;
+                        html += `<div class="content-header">${sekcja}</div>`;
+                        html += `<p style="white-space: pre-wrap;">${tekst}</p>`;
+                        html += `</div>`;
+                    }
+                });
+
+                html += '</div>';
+        }
+
+            // Link powrotu
+            html += '<div style="text-align: center; margin-top: 30px;">';
+            html += '<a href="/" style="background: #667eea; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">← Powrót do kokpitu</a>';
+            html += '</div>';
+
+            document.getElementById('analysisContent').innerHTML = html;
+        }
+    </script>
+</body>
+</html>
