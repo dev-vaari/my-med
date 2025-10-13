@@ -27,15 +27,7 @@
     <script>
         // Załaduj dane z sessionStorage
         window.onload = function() {
-            const analysisData = sessionStorage.getItem('analysisData');
-            const oldAnalysisData = sessionStorage.getItem('analysisData_v2');
-
-            // Jeśli są stare dane, wyczyść i przeładuj
-            if (oldAnalysisData && !analysisData) {
-                sessionStorage.removeItem('analysisData_v2');
-                location.reload();
-                return;
-            }
+            const analysisData = sessionStorage.getItem('analysisData_v2') || sessionStorage.getItem('analysisData');
 
             if (!analysisData) {
                 document.getElementById('analysisContent').innerHTML = `
@@ -51,6 +43,8 @@
 
             try {
                 const data = JSON.parse(analysisData);
+                console.log('Dane analizy:', data);
+                console.log('Sekcje tekstowe:', data.sekcje_tekstowe);
                 displayAnalysis(data);
             } catch (error) {
                 document.getElementById('analysisContent').innerHTML = `
