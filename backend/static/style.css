@@ -340,3 +340,8 @@ h5[style*="color: #d32f2f"] {
     color: #007bff;
     font-weight: bold;
 }
+
+.status-invalid {
+    color: #ffc107;
+    font-weight: bold;
+}

@@ -8,7 +8,7 @@ import parser
 class TestParser(unittest.TestCase):
     def setUp(self):
         # Przykładowy plik HTML z workspace
-        self.html_path = Path("/home/vaari/.htmls/01.10.2025.html")
+        self.html_path = Path("/home/vaari/.htmls/11-01.10.2025.html")
         if self.html_path.exists():
             self.html_content = self.html_path.read_text(encoding="utf-8")
         else:

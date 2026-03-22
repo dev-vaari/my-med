@@ -127,26 +127,31 @@ def parsuj_dane_medyczne(html_content):
                             nazwa_proc = pierwsza_linia
                         else:
                             nazwa_proc = "ECHOKARDIOGRAFIA PRZEZKLATKOWA TTE"
-                        opisy_procedur[nazwa_proc] = blok_stripped
+                        if nazwa_proc not in opisy_procedur and blok_stripped not in opisy_procedur.values():  # Unikaj duplikatów
+                            opisy_procedur[nazwa_proc] = blok_stripped
                     elif 'ECHOKARDIOGRAFIA (' in blok.upper() and 'PRZEZKLATKOWA' not in blok.upper():
                         # Echokardiografia bez określenia "przezklatkowa"
                         pierwsza_linia = blok_stripped.split('\n')[0]
-                        opisy_procedur[pierwsza_linia] = blok_stripped
+                        if pierwsza_linia not in opisy_procedur and blok_stripped not in opisy_procedur.values():  # Unikaj duplikatów
+                            opisy_procedur[pierwsza_linia] = blok_stripped
                     elif 'GASTROSKOPIA' in blok.upper():
                         # Gastroskopia
                         pierwsza_linia = blok_stripped.split('\n')[0]
-                        opisy_procedur[pierwsza_linia] = blok_stripped
+                        if pierwsza_linia not in opisy_procedur and blok_stripped not in opisy_procedur.values():  # Unikaj duplikatów
+                            opisy_procedur[pierwsza_linia] = blok_stripped
                     elif 'BIOPSJA SERCA' in blok.upper():
                         # Wyciągnij pełną nazwę z pierwszej linii
                         pierwsza_linia = blok_stripped.split('\n')[0]
-                        opisy_procedur[pierwsza_linia] = blok_stripped
+                        if pierwsza_linia not in opisy_procedur and blok_stripped not in opisy_procedur.values():  # Unikaj duplikatów
+                            opisy_procedur[pierwsza_linia] = blok_stripped
                     elif 'ELEKTROKARDIOGRAFIA' in blok.upper() or 'EKG 12-ODPROWADZEŃ' in blok.upper() or 'EKG (' in blok.upper():
                         # Wyciągnij pełną nazwę z pierwszej linii  
                         pierwsza_linia = blok_stripped.split('\n')[0]
-                        opisy_procedur[pierwsza_linia] = blok_stripped
+                        if pierwsza_linia not in opisy_procedur and blok_stripped not in opisy_procedur.values():  # Unikaj duplikatów
+                            opisy_procedur[pierwsza_linia] = blok_stripped
                     elif 'RTG KLATKI' in blok.upper():
                         # Rozdziel skierowania i opisy RTG
-                        if ('skierow' in blok_stripped.lower() or 'skierowanie' in blok_stripped.lower()) and len(blok_stripped) < 200:
+                        if ('skierow' in blok_stripped.lower() or 'skierowanie' in blok_stripped.lower() or len(blok_stripped.split('\n')) <= 2) and len(blok_stripped) < 200:
                             rtg_skierowania.append(blok_stripped)
                         elif len(blok_stripped) > 50:
                             rtg_opisy.append(blok_stripped)
@@ -172,6 +177,22 @@ def parsuj_dane_medyczne(html_content):
                         nazwa_param = komorki[0].get_text(strip=True)
                         wynik = komorki[1].get_text(strip=True)
                         zakres = komorki[2].get_text(strip=True) if len(komorki) > 2 else ''
+                        
+
+                        # Rozróżnij parametry z moczu, ale NIE doklejaj do parametrów typowo krwiopochodnych
+                        if badanie and any(term in badanie.lower() for term in ['mocz', 'urine', 'badanie ogólne moczu']):
+                            # Lista parametrów, które NIE są badaniem moczu, nawet jeśli pojawią się w tej sekcji
+                            NIE_MOCZOWE = [
+                                'mocznik', 'urea', 'kwas moczowy', 'uric acid', 'kreatynina', 'bun',
+                                'glukoza', 'glucose', 'sód', 'potas', 'chlorki', 'wapń', 'fosfor', 'magnes',
+                                'bilirubina', 'albumina', 'białko', 'triglicerydy', 'cholesterol', 'ldl', 'hdl',
+                                'alt', 'ast', 'ggt', 'alp', 'ldh', 'troponina', 'ntprobnp', 'd-dimery', 'crp',
+                                'żelazo', 'ferrytyna', 'hemoglobina', 'hematokryt', 'erytrocyty', 'leukocyty', 'płytki'
+                            ]
+                            # Sprawdź, czy parametr NIE jest na liście wyjątków
+                            if not any(nazwa_param.lower().startswith(n) for n in NIE_MOCZOWE):
+                                nazwa_param = f"{nazwa_param} [badanie moczu]"
+                        
                         wyniki_wszystkie.append({
                             'parametr': nazwa_param,
                             'wynik': wynik,
@@ -215,6 +236,11 @@ def parsuj_dane_medyczne(html_content):
     print(f"[PARSER DEBUG] Przed analizą: {len(wyniki_do_analizy)} parametrów")
     analyzer = MedicalNormsAnalyzer()
     wyniki_z_ocena = analyzer.analizuj_wszystkie_parametry(wyniki_do_analizy)
+    # WYMUSZ: dla każdego wyniku rozwiąż normę do dict (rekurencyjnie, jak w MedicalNormsAnalyzer)
+    for w in wyniki_z_ocena:
+        if w.get('norma') and not isinstance(w['norma'], dict):
+            # Rozwiąż alias do końca
+            w['norma'] = analyzer._rozwiaz_norme_alias(w['norma'])
     print(f"[PARSER DEBUG] Po analizie: {len(wyniki_z_ocena)} parametrów")
     statystyki_norm = analyzer.get_statystyki_ocen(wyniki_z_ocena)
     
@@ -240,9 +266,18 @@ def parsuj_dane_medyczne(html_content):
     for i in range(min(len(rtg_skierowania), len(rtg_opisy))):
         tytul = f"RTG KLATKI PIERSIOWEJ {i+1}"
         polaczony = rtg_skierowania[i] + "\n\n" + rtg_opisy[i]
-        opisy_procedur[tytul] = polaczony
+        if tytul not in opisy_procedur and polaczony not in opisy_procedur.values():  # Unikaj duplikatów
+            opisy_procedur[tytul] = polaczony
     # Dodaj pozostałe procedury
     opisy_procedur_filtered = {k: v for k, v in opisy_procedur.items() if v and v.strip()}
+    
+    # Dodatkowa deduplikacja: usuń duplikaty wartości (identyczne opisy procedur)
+    seen_values = set()
+    opisy_procedur_deduplicated = {}
+    for k, v in opisy_procedur_filtered.items():
+        if v not in seen_values:
+            opisy_procedur_deduplicated[k] = v
+            seen_values.add(v)
 
     # Uzupełnij pole 'zakres' dla każdego wyniku
     for w in wyniki_z_ocena:
@@ -274,16 +309,27 @@ def parsuj_dane_medyczne(html_content):
         print(f"  - wynik: {w['wynik']}")
 
     # Dodaj sekcję "Badania" jeśli są opisy procedur
-    if opisy_procedur_filtered:
+    if opisy_procedur_deduplicated:
         badania_tekst = ""
-        for nazwa, opis in opisy_procedur_filtered.items():
+        for nazwa, opis in opisy_procedur_deduplicated.items():
             badania_tekst += f"{nazwa}\n{opis}\n\n"
-        sekcje_tekstowe['Badania'] = badania_tekst.strip()
+        
+        # Usuń duplikaty linii w sekcji "Badania"
+        linie = badania_tekst.strip().split('\n')
+        unikalne_linie = []
+        seen = set()
+        for linia in linie:
+            linia_stripped = linia.strip()
+            if linia_stripped and linia_stripped not in seen:
+                unikalne_linie.append(linia)
+                seen.add(linia_stripped)
+        
+        sekcje_tekstowe['Badania'] = '\n'.join(unikalne_linie)
 
     return {
         'wyniki_do_analizy': wyniki_z_ocena,  # Płaska lista dla kompatybilności
         'badania_grupowane': badania_z_ocenami,  # Nowa struktura pogrupowana
         'sekcje_tekstowe': sekcje_tekstowe, 
-        'opisy_procedur': opisy_procedur_filtered,
+        'opisy_procedur': opisy_procedur_deduplicated,
         'statystyki_norm': statystyki_norm
     }

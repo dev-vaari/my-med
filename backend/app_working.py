@@ -1,5 +1,6 @@
 from flask import Flask, render_template, request, redirect, url_for, jsonify
 import os
+import json
 from parser import parsuj_dane_medyczne
 from medical_norms import MedicalNormsAnalyzer, NORMY_REFERENCYJNE
 from medical_aggregator import MedicalDataAggregator
@@ -14,16 +15,31 @@ class MedicalService:
         self.aggregator = None
         self.analyzer = None
         self._data_loaded = False
+        self._current_htmls_dir = None
     
     def _ensure_data_loaded(self):
         """Zapewnia, że dane są załadowane"""
-        if not self._data_loaded:
-            print("Ładowanie danych medycznych...")
-            self.aggregator = MedicalDataAggregator()
+        # Wczytaj aktualne ustawienia katalogu
+        settings_file = os.path.join(os.path.dirname(__file__), 'settings.json')
+        htmls_dir = '/home/vaari/.htmls'  # domyślny
+        try:
+            if os.path.exists(settings_file):
+                with open(settings_file, 'r') as f:
+                    settings = json.load(f)
+                    htmls_dir = settings.get('htmls_directory', htmls_dir)
+        except Exception as e:
+            print(f"Uwaga: Nie można wczytać ustawień: {e}")
+        
+        # Sprawdź czy katalog się zmienił
+        if not self._data_loaded or self._current_htmls_dir != htmls_dir:
+            print(f"Ładowanie danych medycznych z katalogu: {htmls_dir}")
+            
+            self.aggregator = MedicalDataAggregator(htmls_directory=htmls_dir)
             self.aggregator.zaladuj_wszystkie_dane()
             self.analyzer = MedicalTrendsAnalyzer(self.aggregator)
-            print(f"Załadowano dane dla {len(self.aggregator.historia_parametrow)} parametrów")
+            print(f"Załadowano dane dla {len(self.aggregator.historia_parametrow)} parametrów z katalogu: {htmls_dir}")
             self._data_loaded = True
+            self._current_htmls_dir = htmls_dir
     
     def get_analyzer(self):
         """Zwraca analyzer"""
@@ -34,6 +50,13 @@ class MedicalService:
         """Zwraca aggregator"""
         self._ensure_data_loaded()
         return self.aggregator
+    
+    def reload_data(self):
+        """Przeładowuje dane z aktualnych ustawień"""
+        print("Wymuszanie przeładowania danych...")
+        self._data_loaded = False
+        self._current_htmls_dir = None
+        self._ensure_data_loaded()
 
 # Globalna instancja serwisu
 medical_service = MedicalService()
@@ -314,11 +337,11 @@ def index():
                 </div>
             </div>
 
-            <div class=\"card\" onclick=\"window.location.href='/problematyczne'\">
-                <div class=\"card-icon\">⚠️</div>
-                <h3>Parametry wymagające uwagi</h3>
-                <p>Sprawdź parametry, które mogą wymagać dodatkowej uwagi lub interwencji.</p>
-                <button class=\"card-action\">Zobacz parametry</button>
+            <div class=\"card\" onclick=\"window.location.href='/settings'\">
+                <div class=\"card-icon\">⚙️</div>
+                <h3>Ustawienia</h3>
+                <p>Skonfiguruj katalog z plikami HTML i inne ustawienia aplikacji.</p>
+                <button class=\"card-action\">Otwórz ustawienia</button>
             </div>
         </div>
 
@@ -358,10 +381,14 @@ def index():
             try {
                 const response = await fetch('/api/trends/parametry');
                 const data = await response.json();
+                
+                // Pobierz liczbę plików HTML
+                const filesResponse = await fetch('/api/files/count');
+                const filesData = await filesResponse.json();
 
                 document.getElementById('parametersCount').textContent = data.parametry ? data.parametry.length : '0';
                 document.getElementById('trendsCount').textContent = data.parametry ? data.parametry.filter(p => p.liczba_pomiarow > 5).length : '0';
-                document.getElementById('filesCount').textContent = '11';
+                document.getElementById('filesCount').textContent = filesData.count || '0';
                 document.getElementById('alertsCount').textContent = data.parametry ? data.parametry.filter(p => p.liczba_pomiarow < 3).length : '0';
             } catch (error) {
                 console.error('Błąd ładowania statystyk:', error);
@@ -419,7 +446,7 @@ def index():
 
 @app.route('/trends')
 def trends():
-    """Strona z analizą trendów"""
+    """Strona z analizą trendów, uwzględniająca badania krwi i moczu."""
     return render_template('trends.html')
 
 @app.route('/analysis')
@@ -527,7 +554,7 @@ def get_parametry_z_historia():
     """Zwraca listę parametrów z historią dla dropdowna"""
     try:
         analyzer = medical_service.get_analyzer()
-        aggregator = medical_service.get_aggregator()
+        aggregator = medical_service.aggregator
         parametry = aggregator.get_parametry_z_historia(min_punktow=3)
         
         # Dodaj informacje o liczbie pomiarów
@@ -560,6 +587,8 @@ def get_parametry_z_historia():
 @app.route('/api/trends/wykres/<parametr>', methods=['GET'])
 def get_wykres_data(parametr):
     """Zwraca dane dla wykresu określonego parametru"""
+    with open('mymed_debug.log', 'a') as f:
+        f.write(f"[DEBUG] get_wykres_data wywołany z parametrem: '{parametr}'\n")
     try:
         analyzer = medical_service.get_analyzer()
         dane_wykresu = analyzer.generuj_dane_dla_wykresu(parametr)
@@ -632,5 +661,154 @@ def problematyczne():
     except Exception as e:
         return f'<p>Błąd: {str(e)}</p>'
 
+@app.route('/settings')
+def settings_page():
+    """Strona ustawień aplikacji"""
+    return render_template('settings.html')
+
+@app.route('/api/settings', methods=['GET', 'POST'])
+def settings():
+    """API dla ustawień aplikacji"""
+    if request.method == 'POST':
+        data = request.get_json()
+        htmls_dir = data.get('htmls_directory', '/home/vaari/.htmls')
+        
+        # Zapisz ustawienia w pliku
+        settings_file = os.path.join(os.path.dirname(__file__), 'settings.json')
+        try:
+            with open(settings_file, 'w') as f:
+                json.dump({'htmls_directory': htmls_dir}, f)
+            return jsonify({'status': 'ok', 'message': 'Ustawienia zapisane'})
+        except Exception as e:
+            return jsonify({'error': f'Błąd zapisu: {str(e)}'}), 500
+    
+    # GET - pobierz ustawienia
+    settings_file = os.path.join(os.path.dirname(__file__), 'settings.json')
+    try:
+        if os.path.exists(settings_file):
+            with open(settings_file, 'r') as f:
+                settings = json.load(f)
+        else:
+            settings = {'htmls_directory': '/home/vaari/.htmls'}
+        return jsonify(settings)
+    except Exception as e:
+        return jsonify({'error': f'Błąd odczytu: {str(e)}'}), 500
+
+@app.route('/api/reload-data', methods=['POST'])
+def reload_data():
+    """Przeładowuje dane z aktualnych ustawień"""
+    try:
+        medical_service.reload_data()
+        return jsonify({'status': 'ok', 'message': 'Dane zostały przeładowane'})
+    except Exception as e:
+        return jsonify({'status': 'error', 'error': str(e)}), 500
+
+@app.route('/api/files/count', methods=['GET'])
+def get_files_count():
+    """Zwraca liczbę plików HTML w katalogu ustawień"""
+    try:
+        # Pobierz aktualny katalog z ustawień
+        settings_file = os.path.join(os.path.dirname(__file__), 'settings.json')
+        htmls_dir = '/home/vaari/.htmls'  # domyślny
+        
+        try:
+            if os.path.exists(settings_file):
+                with open(settings_file, 'r') as f:
+                    settings = json.load(f)
+                    htmls_dir = settings.get('htmls_directory', htmls_dir)
+        except Exception as e:
+            pass
+        
+        # Policz pliki HTML w katalogu
+        if os.path.exists(htmls_dir) and os.path.isdir(htmls_dir):
+            html_files = [f for f in os.listdir(htmls_dir) if f.lower().endswith('.html')]
+            count = len(html_files)
+        else:
+            count = 0
+        
+        return jsonify({
+            'status': 'ok',
+            'count': count,
+            'directory': htmls_dir
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/directories', methods=['GET'])
+def get_directories():
+    """Zwraca listę katalogów w systemie plików"""
+    import os
+    from pathlib import Path
+
+    try:
+        path = request.args.get('path', None)
+
+        if path:
+            # Zwróć zawartość konkretnego katalogu
+            if not os.path.exists(path) or not os.path.isdir(path):
+                return jsonify({
+                    'status': 'error',
+                    'error': 'Katalog nie istnieje lub nie jest katalogiem'
+                }), 404
+
+            try:
+                items = os.listdir(path)
+            except PermissionError:
+                return jsonify({
+                    'status': 'error',
+                    'error': 'Brak uprawnień do odczytu katalogu'
+                }), 403
+
+            directories = []
+            for item in sorted(items):
+                item_path = os.path.join(path, item)
+                if os.path.isdir(item_path):
+                    directories.append({
+                        'name': item,
+                        'path': item_path,
+                        'type': 'directory',
+                        'has_children': True  # Zakładamy, że ma dzieci - sprawdzimy przy rozwijaniu
+                    })
+
+            return jsonify({
+                'status': 'ok',
+                'path': path,
+                'parent_path': str(Path(path).parent) if path != '/' else None,
+                'directories': directories
+            })
+
+        else:
+            # Zwróć podstawowe katalogi startowe
+            common_dirs = [
+                {'path': '/home/vaari', 'name': 'Katalog domowy', 'type': 'directory', 'has_children': True},
+                {'path': '/home/vaari/Documents', 'name': 'Documents', 'type': 'directory', 'has_children': True},
+                {'path': '/home/vaari/Downloads', 'name': 'Downloads', 'type': 'directory', 'has_children': True},
+                {'path': '/home/vaari/Desktop', 'name': 'Desktop', 'type': 'directory', 'has_children': True},
+                {'path': '/tmp', 'name': 'tmp', 'type': 'directory', 'has_children': True},
+            ]
+
+            # Sprawdź które katalogi istnieją
+            existing_dirs = []
+            for dir_info in common_dirs:
+                if os.path.exists(dir_info['path']) and os.path.isdir(dir_info['path']):
+                    # Sprawdź czy użytkownik ma dostęp do odczytu
+                    try:
+                        os.listdir(dir_info['path'])
+                        existing_dirs.append(dir_info)
+                    except PermissionError:
+                        pass
+
+            return jsonify({
+                'status': 'ok',
+                'path': None,
+                'parent_path': None,
+                'directories': existing_dirs
+            })
+    except Exception as e:
+        return jsonify({
+            'status': 'error',
+            'error': str(e)
+        }), 500
+
 if __name__ == '__main__':
-    app.run(debug=False, port=5001, host='0.0.0.0')
+    app.run(port=5001, host='0.0.0.0', debug=False)

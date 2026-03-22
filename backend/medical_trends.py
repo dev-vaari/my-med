@@ -152,20 +152,20 @@ class MedicalTrendsAnalyzer:
         historia = self.aggregator.get_historia_parametru(nazwa_parametru)
         if not historia:
             return {}
-        
+
         # Przygotuj dane dla wykresu
         labels = []
         dane_wartosci = []
         kolory_punktow = []
-        
+
         # Pobierz normę
         norma = historia[0].norma if historia[0].norma else None
-        
+
         for wpis in historia:
             if wpis.wartosc_numeryczna is not None:
                 labels.append(wpis.data.strftime('%Y-%m-%d'))
                 dane_wartosci.append(wpis.wartosc_numeryczna)
-                
+
                 # Kolor punktu na podstawie oceny
                 if wpis.ocena == 'norma':
                     kolory_punktow.append('#4CAF50')  # zielony
@@ -177,13 +177,13 @@ class MedicalTrendsAnalyzer:
                     kolory_punktow.append('#FF9800')  # pomarańczowy
                 else:
                     kolory_punktow.append('#757575')  # szary
-        
+
         # Linie norm (jeśli dostępne)
         linie_norm = []
         if norma and norma.get('typ') != 'opisowy':
             min_norma = norma.get('min')
             max_norma = norma.get('max')
-            
+
             if min_norma is not None:
                 linie_norm.append({
                     'label': 'Dolna granica normy',
@@ -193,7 +193,7 @@ class MedicalTrendsAnalyzer:
                     'borderDash': [5, 5],
                     'pointRadius': 0
                 })
-            
+
             if max_norma is not None:
                 linie_norm.append({
                     'label': 'Górna granica normy', 
@@ -203,7 +203,7 @@ class MedicalTrendsAnalyzer:
                     'borderDash': [5, 5],
                     'pointRadius': 0
                 })
-        
+
         # Przygotuj tła stref
         annotations = []
         if norma and norma.get('typ') != 'opisowy':
@@ -211,7 +211,7 @@ class MedicalTrendsAnalyzer:
             max_val = max(dane_wartosci) if dane_wartosci else 100
             min_norma = norma.get('min', min_val)
             max_norma = norma.get('max', max_val)
-            
+
             # Strefa "za niskie" (poniżej min_norma)
             annotations.append({
                 'type': 'box',
@@ -225,7 +225,7 @@ class MedicalTrendsAnalyzer:
                     'position': 'center'
                 }
             })
-            
+
             # Strefa "norma" (między min_norma a max_norma)
             annotations.append({
                 'type': 'box',
@@ -239,7 +239,7 @@ class MedicalTrendsAnalyzer:
                     'position': 'center'
                 }
             })
-            
+
             # Strefa "za wysokie" (powyżej max_norma)
             annotations.append({
                 'type': 'box',
@@ -253,7 +253,7 @@ class MedicalTrendsAnalyzer:
                     'position': 'center'
                 }
             })
-        
+
         return {
             'labels': labels,
             'datasets': [
@@ -275,8 +275,7 @@ class MedicalTrendsAnalyzer:
                 'nazwa': nazwa_parametru,
                 'jednostka': norma.get('jednostka', '') if norma else '',
                 'norma_min': norma.get('min') if norma else None,
-                'norma_max': norma.get('max') if norma else None,
-                'typ_normy': norma.get('typ', 'numeryczna') if norma else 'numeryczna'
+                'norma_max': norma.get('max') if norma else None
             }
         }
     

@@ -45,6 +45,10 @@
                 const data = JSON.parse(analysisData);
                 console.log('Dane analizy:', data);
                 console.log('Sekcje tekstowe:', data.sekcje_tekstowe);
+                console.log('Czy zawiera Badania?', data.sekcje_tekstowe && data.sekcje_tekstowe['Badania']);
+                if (data.sekcje_tekstowe && data.sekcje_tekstowe['Badania']) {
+                    console.log('Zawartość Badania:', data.sekcje_tekstowe['Badania']);
+                }
                 displayAnalysis(data);
             } catch (error) {
                 document.getElementById('analysisContent').innerHTML = `
@@ -215,7 +219,8 @@
 
                 data.parametry.forEach(param => {
                     const statusClass = param.status === 'norma' ? 'status-normal' :
-                                      param.status === 'za_wysokie' ? 'status-high' : 'status-low';
+                                      param.status === 'za_wysokie' ? 'status-high' :
+                                      param.status === 'nieprawidłowe' ? 'status-invalid' : 'status-low';
                     html += `<tr>`;
                     html += `<td>${param.nazwa}</td>`;
                     html += `<td>${param.wartosc}</td>`;
@@ -250,7 +255,6 @@
 
                 // Jeśli znaleziono blok leków, wyświetl go jako osobną sekcję
                 if (medicationBlock) {
-                    html += '<h4>Leki</h4>';
                     html += `<div class="section-card">`;
                     html += `<div class="content-header">Leki</div>`;
                     html += `<p style="white-space: pre-wrap;">${medicationBlock.medicationText}</p>`;
@@ -294,11 +298,35 @@
                                 html += `</div>`;
                             }
                         } else {
-                            // Normalne wyświetlanie sekcji
-                            html += `<div class="section-card">`;
-                            html += `<div class="content-header">${sekcja}</div>`;
-                            html += `<p style="white-space: pre-wrap;">${tekst}</p>`;
-                            html += `</div>`;
+                            // Specjalne formatowanie dla sekcji "Badania" - linie UPPER jako h3
+                            if (sekcja === 'Badania') {
+                                html += `<div class="section-card">`;
+                                html += `<div class="content-header">${sekcja}</div>`;
+                                const lines = tekst.split('\n');
+                                lines.forEach(line => {
+                                    const trimmedLine = line.trim();
+                                    if (trimmedLine) {
+                                        // Sprawdź czy linia jest pisana wielkimi literami (UPPER)
+                                        if (trimmedLine === trimmedLine.toUpperCase() && trimmedLine.length > 5) {
+                                            // Linia UPPER - wyświetl jako h3 z odstępem
+                                            html += `<h3 style="margin-top: 20px; margin-bottom: 10px; font-weight: bold;">${trimmedLine}</h3>`;
+                                        } else {
+                                            // Normalna linia - wyświetl jako p
+                                            html += `<p style="white-space: pre-wrap; margin: 5px 0;">${line}</p>`;
+                                        }
+                                    } else if (line.includes('\n') || line === '') {
+                                        // Pusta linia - dodaj odstęp
+                                        html += `<div style="height: 10px;"></div>`;
+                                    }
+                                });
+                                html += `</div>`;
+                            } else {
+                                // Normalne wyświetlanie sekcji
+                                html += `<div class="section-card">`;
+                                html += `<div class="content-header">${sekcja}</div>`;
+                                html += `<p style="white-space: pre-wrap;">${tekst}</p>`;
+                                html += `</div>`;
+                            }
                         }
                     }
                 });
@@ -327,11 +355,35 @@
                         }
                         html += `</div>`;
                     } else {
-                        // Normalne wyświetlanie sekcji
-                        html += `<div class="section-card">`;
-                        html += `<div class="content-header">${sekcja}</div>`;
-                        html += `<p style="white-space: pre-wrap;">${tekst}</p>`;
-                        html += `</div>`;
+                        // Specjalne formatowanie dla sekcji "Badania" - linie UPPER jako h3
+                        if (sekcja === 'Badania') {
+                            html += `<div class="section-card">`;
+                            html += `<div class="content-header">${sekcja}</div>`;
+                            const lines = tekst.split('\n');
+                            lines.forEach(line => {
+                                const trimmedLine = line.trim();
+                                if (trimmedLine) {
+                                    // Sprawdź czy linia jest pisana wielkimi literami (UPPER)
+                                    if (trimmedLine === trimmedLine.toUpperCase() && trimmedLine.length > 5) {
+                                        // Linia UPPER - wyświetl jako h3 z odstępem
+                                        html += `<h3 style="margin-top: 20px; margin-bottom: 10px; font-weight: bold;">${trimmedLine}</h3>`;
+                                    } else {
+                                        // Normalna linia - wyświetl jako p
+                                        html += `<p style="white-space: pre-wrap; margin: 5px 0;">${line}</p>`;
+                                    }
+                                } else if (line.includes('\n') || line === '') {
+                                    // Pusta linia - dodaj odstęp
+                                    html += `<div style="height: 10px;"></div>`;
+                                }
+                            });
+                            html += `</div>`;
+                        } else {
+                            // Normalne wyświetlanie sekcji
+                            html += `<div class="section-card">`;
+                            html += `<div class="content-header">${sekcja}</div>`;
+                            html += `<p style="white-space: pre-wrap;">${tekst}</p>`;
+                            html += `</div>`;
+                        }
                     }
                 });
 

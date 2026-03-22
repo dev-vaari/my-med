@@ -23,7 +23,11 @@ class ParametrHistoryczny:
 class MedicalDataAggregator:
     """Klasa do agregacji i analizy danych medycznych z wielu plików"""
     
-    def __init__(self, htmls_directory: str = "/home/vaari/.htmls"):
+    def __init__(self, htmls_directory: str = None):
+        # Użyj zmiennej środowiskowej jeśli jest ustawiona, inaczej domyślny katalog
+        if htmls_directory is None:
+            htmls_directory = os.environ.get('HTMLS_DIR', '/home/vaari/.htmls')
+        
         self.htmls_dir = htmls_directory
         self.analyzer = MedicalNormsAnalyzer()
         self.historia_parametrow = {}  # parametr -> lista ParametrHistoryczny
@@ -167,13 +171,20 @@ class MedicalDataAggregator:
     
     def get_historia_parametru(self, nazwa_parametru: str) -> List[ParametrHistoryczny]:
         """
-        Zwraca historię pomiarów dla danego parametru, posortowaną chronologicznie
+        Zwraca historię pomiarów dla danego parametru, posortowaną chronologicznie.
+        Jeśli nie znajdzie po oryginalnej nazwie, próbuje po znormalizowanej (aliasy).
         """
-        if nazwa_parametru not in self.historia_parametrow:
-            return []
-        
-        historia = self.historia_parametrow[nazwa_parametru]
-        return sorted(historia, key=lambda x: x.data)
+        if nazwa_parametru in self.historia_parametrow:
+            historia = self.historia_parametrow[nazwa_parametru]
+            return sorted(historia, key=lambda x: x.data)
+        # Spróbuj po znormalizowanej nazwie
+        from medical_norms import MedicalNormsAnalyzer
+        analyzer = MedicalNormsAnalyzer()
+        norm_name = analyzer.znormalizuj_nazwe_parametru(nazwa_parametru)
+        if norm_name in self.historia_parametrow:
+            historia = self.historia_parametrow[norm_name]
+            return sorted(historia, key=lambda x: x.data)
+        return []
     
     def get_statystyki_parametru(self, nazwa_parametru: str) -> Dict:
         """

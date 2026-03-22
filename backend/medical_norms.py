@@ -111,6 +111,7 @@ NORMY_REFERENCYJNE = {
     'LDH': {'min': 120, 'max': 246, 'jednostka': 'U/L', 'opis': 'Dehydrogenaza mleczanowa'},
     'Creatinine': {'min': 0.6, 'max': 1.2, 'jednostka': 'mg/dL', 'opis': 'Kreatynina'},
     'Urea': {'min': 15, 'max': 45, 'jednostka': 'mg/dL', 'opis': 'Mocznik'},
+    'MOCZNIK': 'Urea',
     'BUN': {'min': 7, 'max': 21, 'jednostka': 'mg/dL', 'opis': 'Azot mocznikowy'},
     'TotalBilirubin': {'min': 0.3, 'max': 1.2, 'jednostka': 'mg/dL', 'opis': 'Bilirubina całkowita'},
     'ctBil': {'min': 0.3, 'max': 1.2, 'jednostka': 'mg/dl', 'opis': 'Bilirubina całkowita'},
@@ -194,6 +195,7 @@ NORMY_REFERENCYJNE = {
     'CRP': {'min': 0, 'max': 3.0, 'jednostka': 'mg/L', 'opis': 'Białko C-reaktywne'},
     'ESR': {'min': 0, 'max': 20, 'jednostka': 'mm/h', 'opis': 'Opadanie krwinek czerwonych'},
     'PCT': {'min': 0, 'max': 0.25, 'jednostka': 'ng/mL', 'opis': 'Prokalcytonina'},
+    'PCT_PERCENT': {'min': 0.15, 'max': 0.35, 'jednostka': '%', 'opis': 'Hematokryt płytkowy (trombokryt)'},
     
     # === KOAGULOGRAM ===
     'PT': {'min': 10, 'max': 14, 'jednostka': 's', 'opis': 'Czas protrombinowy'},
@@ -386,6 +388,49 @@ class MedicalNormsAnalyzer:
                     
         return None
     
+    def wyciagnij_jednostke(self, wynik_str: str) -> Optional[str]:
+        """
+        Wyciąga jednostkę z tekstu wyniku
+        """
+        if not wynik_str or wynik_str.strip() == '':
+            return None
+            
+        tekst = wynik_str.strip().lower()
+        
+        # Najpierw usuń wartość numeryczną i operatory
+        tekst = re.sub(r'[<>]\s*', '', tekst)  # usuń < >
+        tekst = re.sub(r'\d+\.?\d*', '', tekst)  # usuń liczby
+        tekst = re.sub(r'[-\s]+', ' ', tekst)  # oczyść spacje
+        
+        jednostki = {
+            'ng/ml': 'ng/mL',
+            'mg/l': 'mg/L', 
+            'g/dl': 'g/dL',
+            'g/l': 'g/L',
+            'mmol/l': 'mmol/L',
+            'μmol/l': 'μmol/L',
+            'iu/l': 'IU/L',
+            'u/l': 'U/L',
+            'mm/h': 'mm/h',
+            'mmhg': 'mmHg',
+            'fl': 'fL',
+            'pg': 'pg',
+            '10³/μl': '10³/μL',
+            '10⁶/μl': '10⁶/μL',
+            '%': '%',
+            'vol%': 'Vol%',
+            's': 's',
+            'h': 'h',
+            'cm': 'cm',
+            'mm': 'mm'
+        }
+        
+        for klucz, wartosc in jednostki.items():
+            if klucz in tekst:
+                return wartosc
+                
+        return None
+    
     def diagnozuj_nierozpoznany_parametr(self, parametr: str) -> Dict:
         """
         Analizuje nierozpoznany parametr i sugeruje możliwe przyczyny
@@ -435,36 +480,6 @@ class MedicalNormsAnalyzer:
             'Częstość': 'HR',
             'LVEF (Auto EF BIP)': 'LVEF',
             'Glucose': 'Glu',
-            'Hemoglobin': 'Hb',
-            'Hematocrit': 'Ht',
-            'Leukocytes': 'WBC',
-            'Erythrocytes': 'RBC',
-            'Platelets': 'PLT',
-            
-            # === PARAMETRY POLSKIE ===
-            'Bilirubina całkowita': 'TotalBilirubin',
-            'Kreatynina w surowicy': 'Creatinine',
-            'Kreatynina w surowicy.': 'Creatinine',  # z kropką
-            'KREATYNINA W SUROWICY': 'Creatinine',   # wielkie litery
-            'KREATYNINA W SUROWICY.': 'Creatinine',  # wielkie litery z kropką
-            'Kreatynina w osoczu': 'Creatinine',     # wariant materiału
-            'KREATYNINA W OSOCZU': 'Creatinine',     # wariant materiału wielkie litery
-            'KREATYNINA': 'Creatinine',
-            'ALAT': 'ALT',
-            'ASPAT': 'AST',
-            'CK - kinaza kreatynowa': 'CK',
-            'WAPŃ CAŁKOWITY': 'WAPN',
-            'MOCZNIK': 'Urea',
-            'TRÓJGLICERYDY': 'Triglycerides',
-            'Cholesterol LDL': 'LDL',
-            'CHOLESTEROL LDL': 'LDL',
-            'Cholesterol  LDL': 'LDL',  # z podwójną spacją
-            'CHOLESTEROL_LDL': 'LDL',
-            'LDL-CHOLESTEROL': 'LDL',
-            'CHOLESTEROL HDL': 'HDL',
-            'CHOLESTEROL CAŁKOWITY': 'Cholesterol',
-            'Amylaza w surowicy': 'AMYLAZA',
-            'NT-proBNP': 'NTPROBNP',
             'Hemoglobin': 'Hb',
             'Hematocrit': 'Ht',
             'Leukocytes': 'WBC',
@@ -553,68 +568,6 @@ class MedicalNormsAnalyzer:
             'Lp(a) Lipoproteina (a)': 'LIPOPROTEIN_A',
             'LP(A) LIPOPROTEINA (A)': 'LIPOPROTEIN_A',
             'Erytrocyty': 'ERYTROCYTY',  # w rozmazie - mapuj na standardowe erytrocyty
-            'Mocz: mikroalbuminuria (ilościowo)': 'MIKROALBUMINURIA',
-            'MOCZ: MIKROALBUMINURIA (ILOŚCIOWO)': 'MIKROALBUMINURIA',
-            'HbA1c': 'HBA1C',
-            'HBA1C': 'HBA1C',
-            'Hemoglobina glikowana': 'HBA1C',
-            'Hemoglobina A1c': 'HBA1C',
-            'A1C': 'HBA1C',
-            
-            # === NIEDOJRZAŁE GRANULOCYTY - RÓŻNE WARIANTY ===
-            'NIEDOJRZAŁE GRANULOCYTY (meta-,mielo-,promielocyt)': 'IMMATURE_GRANULOCYTES',
-            'NIEDOJRZAŁE GRANULOCYTY# (meta-,mielo-,promielocyt)': 'IMMATURE_GRANULOCYTES_ABS',
-            'NIEDOJRZAŁE GRANULOCYTY': 'IMMATURE_GRANULOCYTES',
-            'NIEDOJRZAŁE GRANULOCYTY#': 'IMMATURE_GRANULOCYTES_ABS',
-            'GRANULOCYTY NIEDOJRZAŁE': 'IMMATURE_GRANULOCYTES',
-            'GRANULOCYTY NIEDOJRZAŁE#': 'IMMATURE_GRANULOCYTES_ABS',
-            'IMMATURE GRANULOCYTES': 'IMMATURE_GRANULOCYTES',
-            'IMMATURE GRANULOCYTES#': 'IMMATURE_GRANULOCYTES_ABS',
-            
-            # === WARIANTY Z RÓŻNYMI SEPARATORAMI ===            # === PARAMETRY ANGIELSKIE ===
-            'BILIRUBIN TOTAL': 'TotalBilirubin',
-            'TOTAL BILIRUBIN': 'TotalBilirubin',
-            'CREATININE': 'Creatinine',
-            'CREATININE SERUM': 'Creatinine',
-            'UREA': 'Urea',
-            'UREA NITROGEN': 'Urea',
-            'C-REACTIVE PROTEIN': 'CRP',
-            'CRP': 'CRP',
-            'IRON': 'IRON',
-            'FERRITIN': 'FERRITIN',
-            'MAGNESIUM': 'MAGNESIUM',
-            'TRANSFERRIN SATURATION': 'TSAT',
-            'ALBUMIN': 'Albumin',
-            'PROCALCITONIN': 'PCT',
-            
-            # === WARIANTY Z RÓŻNYMI SEPARATORAMI ===
-            'Bilirubin-total': 'TotalBilirubin',
-            'Kreatynina-surowica': 'Creatinine',
-            'CRP-ultraczule': 'CRP',
-            'NT_proBNP': 'NTPROBNP',
-            'D_DIMERS': 'DDIMER',
-            
-            # === NOWE PARAMETRY Z PLIKU 16.09.2025 ===
-            'Aldosteron Stężenie': 'ALDOSTERON',
-            'ALDOSTERON STĘŻENIE': 'ALDOSTERON',
-            'C-PEPTYD': 'C_PEPTYD',
-            'Cholesterol  LDL bezpośredni': 'LDL_BEZPOSREDNI',
-            'CHOLESTEROL  LDL BEZPOŚREDNI': 'LDL_BEZPOSREDNI',
-            'OB': 'OB',
-            'Mocz: mikroalbuminuria (ilościowo)': 'MIKROALBUMINURIA',
-            'WAPŃ SKORYGOWANY': 'WAPN_SKORYGOWANY',
-            'Granulocyty kwasochłonne': 'GRANULOCYTY_KWASOCHLONNE',
-            'Granulocyty obojetnochłonne segmentowane': 'GRANULOCYTY_SEGMENTOWANE',
-            'Granulocyty obojętnochłonne pałeczkowate': 'GRANULOCYTY_PALECZKOWATE',
-            'Limfocyty': 'LIMFOCYTY_ROZMAZ',  # w rozmazie mikroskopowym
-            'Monocyty': 'MONOCYTY_ROZMAZ',    # w rozmazie mikroskopowym
-            'Metamielocyty obojętnochłonne': 'METAMIELOCYTY',
-            'Mielocyty': 'MIELOCYTY',
-            'Stężenie Reniny': 'RENINA',
-            'RENINA STĘŻENIE': 'RENINA',
-            'Lp(a) Lipoproteina (a)': 'LIPOPROTEIN_A',
-            'LP(A) LIPOPROTEINA (A)': 'LIPOPROTEIN_A',
-            'Erytrocyty': 'ERYTROCYTY',  # w rozmazie - mapuj na standardowe erytrocyty
             
             # === PARAMETRY MOCZU ===
             'glukoza [badanie moczu]': 'GLUKOZA_MOCZ',
@@ -665,6 +618,21 @@ class MedicalNormsAnalyzer:
         # Sprawdź mapowanie z nazwą bez nawiasów
         return mapowanie.get(parametr_bez_nawiasow, parametr_bez_nawiasow)
     
+    def _rozwiaz_norme_alias(self, klucz: str, max_depth: int = 5):
+        """
+        Rekurencyjnie rozwiązuje aliasy w NORMY_REFERENCYJNE aż do dict lub None
+        """
+        obecny = klucz
+        for _ in range(max_depth):
+            norma = self.normy.get(obecny)
+            if isinstance(norma, dict):
+                return norma
+            elif isinstance(norma, str):
+                obecny = norma
+            else:
+                return None
+        return None  # zapobiegaj pętli
+
     def oceń_parametr(self, parametr: str, wynik: str, badanie_kontekst: str = None) -> Dict:
         """
         Ocenia pojedynczy parametr względem norm referencyjnych
@@ -693,6 +661,12 @@ class MedicalNormsAnalyzer:
             if klucz_mocz in self.normy:
                 parametr_znorm = klucz_mocz
         
+        # Specjalna obsługa PCT - sprawdź jednostkę
+        if parametr_znorm == 'PCT':
+            jednostka = self.wyciagnij_jednostke(wynik)
+            if jednostka == '%':
+                parametr_znorm = 'PCT_PERCENT'
+        
         wartosc = self.wyciagnij_wartosc_numeryczna(wynik)
         
         wyniki = {
@@ -705,12 +679,11 @@ class MedicalNormsAnalyzer:
             'opis': 'Nie określono norm referencyjnych'
         }
         
-        # Sprawdź czy mamy normę dla tego parametru
-        if parametr_znorm in self.normy:
-            norma = self.normy[parametr_znorm]
+        # Nowa logika: rekurencyjne rozwiązywanie aliasów
+        norma = self._rozwiaz_norme_alias(parametr_znorm)
+        if norma:
             wyniki['norma'] = norma
             wyniki['opis'] = norma['opis']
-            
             # Obsługa norm opisowych
             if norma.get('typ') == 'opisowy':
                 status, uwagi = ocen_parametr_opisowy(norma, wynik)
@@ -736,7 +709,6 @@ class MedicalNormsAnalyzer:
             else:
                 wyniki['ocena'] = 'brak_wartosci'
                 wyniki['status_class'] = 'no-value'
-        
         return wyniki
     
     def analizuj_wszystkie_parametry(self, parametry_lista: List[Dict]) -> List[Dict]:
