@@ -1,0 +1,12 @@
+[Unit]
+Description=WebMed Gunicorn (user service)
+After=network.target
+
+[Service]
+WorkingDirectory=/home/vaari/MyMed
+Environment="PATH=/home/vaari/MyMed/.venv/bin"
+ExecStart=/home/vaari/MyMed/.venv/bin/python -m gunicorn -c /home/vaari/MyMed/gunicorn.conf.py backend.app_working:app
+Restart=always
+
+[Install]
+WantedBy=default.target

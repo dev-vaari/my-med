@@ -4,8 +4,15 @@ from datetime import datetime
 from typing import List, Dict, Optional
 import re
 from dataclasses import dataclass
-from parser import parsuj_dane_medyczne
-from medical_norms import MedicalNormsAnalyzer
+try:
+    from backend.parser import parsuj_dane_medyczne
+except ImportError:
+    from parser import parsuj_dane_medyczne
+
+try:
+    from backend.medical_norms import MedicalNormsAnalyzer
+except ImportError:
+    from medical_norms import MedicalNormsAnalyzer
 
 @dataclass
 class ParametrHistoryczny:
@@ -136,9 +143,11 @@ class MedicalDataAggregator:
         return datetime.fromtimestamp(os.path.getmtime(filepath))
     
     def _dodaj_do_historii(self, param: Dict, plik: str, data_pliku: datetime):
-        """Dodaje parametr do historii"""
-        nazwa_parametru = param.get('parametr', '')
-        
+        """Dodaje parametr do historii (z normalizacją nazwy)"""
+        analyzer = MedicalNormsAnalyzer()
+        nazwa_parametru_oryg = param.get('parametr', '')
+        nazwa_parametru = analyzer.znormalizuj_nazwe_parametru(nazwa_parametru_oryg)
+
         # Utwórz wpis historyczny
         wpis = ParametrHistoryczny(
             parametr=nazwa_parametru,
@@ -151,11 +160,11 @@ class MedicalDataAggregator:
             norma=param.get('norma'),
             status_class=param.get('status_class', '')
         )
-        
-        # Dodaj do historii
+
+        # Dodaj do historii pod znormalizowaną nazwą
         if nazwa_parametru not in self.historia_parametrow:
             self.historia_parametrow[nazwa_parametru] = []
-        
+
         self.historia_parametrow[nazwa_parametru].append(wpis)
     
     def get_parametry_z_historia(self, min_punktow: int = 2) -> List[str]:
@@ -178,7 +187,6 @@ class MedicalDataAggregator:
             historia = self.historia_parametrow[nazwa_parametru]
             return sorted(historia, key=lambda x: x.data)
         # Spróbuj po znormalizowanej nazwie
-        from medical_norms import MedicalNormsAnalyzer
         analyzer = MedicalNormsAnalyzer()
         norm_name = analyzer.znormalizuj_nazwe_parametru(nazwa_parametru)
         if norm_name in self.historia_parametrow:

@@ -2,7 +2,10 @@ from bs4 import BeautifulSoup
 import re
 from collections import defaultdict
 from datetime import datetime
-from medical_norms import MedicalNormsAnalyzer
+try:
+    from backend.medical_norms import MedicalNormsAnalyzer
+except ImportError:
+    from medical_norms import MedicalNormsAnalyzer
 
 def deduplikuj_najswiezsze_wyniki(wszystkie_wyniki):
     """

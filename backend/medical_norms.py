@@ -252,7 +252,17 @@ NORMY_REFERENCYJNE = {
     'BILIRUBINA_MOCZ': {'typ': 'opisowy', 'norma': 'nieobecna', 'opis': 'Bilirubina w moczu'},
     'UROBILINOGEN_MOCZ': {'typ': 'opisowy', 'norma': 'w normie', 'opis': 'Urobilinogen w moczu'},
     'LEUKOCYTY_MOCZ': {'typ': 'opisowy', 'norma': 'nieobecne', 'toleruje': ['ślad'], 'opis': 'Leukocyty w moczu'},
-    'PRZEJRZYSTOŚĆ_MOCZ': {'typ': 'opisowy', 'norma': 'przejrzysty', 'toleruje': ['klarowny'], 'opis': 'Przejrzystość moczu'},
+
+    # === EGFR i aliasy ===
+    'EGFR': {'min': 60, 'max': 120, 'jednostka': 'ml/min/1.73m²', 'opis': 'Wskaźnik filtracji kłębuszkowej'},
+    'eGFR': 'EGFR',
+    'e-GFR': 'EGFR',
+    'Wskaźnik filtracji kłębuszkowej': 'EGFR',
+    'Wskaźnik filtracji kłębuszkowej (eGFR)': 'EGFR',
+    'Wskaźnik przesączania kłębuszkowego': 'EGFR',
+    'Estimated GFR': 'EGFR',
+    'Estimated Glomerular Filtration Rate': 'EGFR',
+    'GFR': 'EGFR',
 }
 
 def czy_parametr_z_moczu(nazwa_parametru, badanie_kontekst=None):

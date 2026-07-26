@@ -3,7 +3,10 @@ from typing import List, Dict, Tuple, Optional
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 import json
-from medical_aggregator import ParametrHistoryczny, MedicalDataAggregator
+try:
+    from backend.medical_aggregator import ParametrHistoryczny, MedicalDataAggregator
+except ImportError:
+    from medical_aggregator import ParametrHistoryczny, MedicalDataAggregator
 
 @dataclass
 class TrendAnalysis:

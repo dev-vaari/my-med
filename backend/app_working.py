@@ -1,10 +1,25 @@
 from flask import Flask, render_template, request, redirect, url_for, jsonify
 import os
 import json
-from parser import parsuj_dane_medyczne
-from medical_norms import MedicalNormsAnalyzer, NORMY_REFERENCYJNE
-from medical_aggregator import MedicalDataAggregator
-from medical_trends import MedicalTrendsAnalyzer
+try:
+    from backend.parser import parsuj_dane_medyczne
+except ImportError:
+    from parser import parsuj_dane_medyczne
+
+try:
+    from backend.medical_norms import MedicalNormsAnalyzer, NORMY_REFERENCYJNE
+except ImportError:
+    from medical_norms import MedicalNormsAnalyzer, NORMY_REFERENCYJNE
+
+try:
+    from backend.medical_aggregator import MedicalDataAggregator
+except ImportError:
+    from medical_aggregator import MedicalDataAggregator
+
+try:
+    from backend.medical_trends import MedicalTrendsAnalyzer
+except ImportError:
+    from medical_trends import MedicalTrendsAnalyzer
 
 app = Flask(__name__, static_url_path='/static', static_folder='static')
 

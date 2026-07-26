@@ -43,13 +43,18 @@ After=network.target
 [Service]
 User=vaari
 Group=vaari
-WorkingDirectory=/home/vaari/PythonVSC/WebMed
-Environment="PATH=/home/vaari/PythonVSC/WebMed/.venv/bin"
-ExecStart=/home/vaari/PythonVSC/WebMed/.venv/bin/gunicorn -c gunicorn.conf.py backend.app_working:app
+WorkingDirectory=/home/vaari/MyMed
+Environment="PATH=/home/vaari/MyMed/venv/bin"
+ExecStart=/home/vaari/MyMed/venv/bin/gunicorn -c gunicorn.conf.py backend.app_working:app
 Restart=always
 
 [Install]
 WantedBy=multi-user.target
+```
+
+### Instalacja usługi systemowej
+```bash
+sudo ./install_webmed_service.sh
 ```
 
 ## 7. GitHub/Backup
